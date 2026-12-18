@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture (MOTOR LAB)
+
+- Data flows one way: CSV -> `src/lib/ingest.ts` -> pure functions in `src/lib/metrics.ts` and `src/lib/events.ts` -> Zustand store in `src/store/` -> views. Why: every number on screen, in the report and in AI answers comes from the same tested functions.
+- Calculation code in `src/lib` stays pure and UI-free, and never assumes equal time steps. Why: it is unit-tested and reused by the AI tools.
+- All thresholds live in `src/config/thresholds.ts`. Why: one place to change and to show on the methodology page.
+- The detector never reads `event_label`. Why: the label is ground truth for tests only.
+- Charts never get hard-coded data; they render samples from the store.
+- `public/demo_rides.csv` is produced by `bun scripts/generate-demo.ts` from `src/data/generator.ts`; never edit it by hand.
+- The LLM is called only from the server and only chooses tools; the browser runs the tools on the loaded data.
