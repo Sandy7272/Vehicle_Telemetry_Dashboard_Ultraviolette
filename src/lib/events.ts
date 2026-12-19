@@ -119,3 +119,49 @@ export function eventsInWindow(events: readonly DetectedEvent[], window?: TimeWi
   if (!window) return [...events];
   return events.filter((e) => e.endS >= window.startS && e.onsetS <= window.endS);
 }
+
+export interface RuleInfo {
+  /** What the event's `peak` number means. */
+  peakLabel: string;
+  unit: string;
+  digits: number;
+  threshold: number;
+  ruleText: string;
+  nextStep: string;
+}
+
+/** Plain-language description of each rule, built from the thresholds config. */
+export const RULE_INFO: Record<RuleId, RuleInfo> = {
+  TEMP_HIGH: {
+    peakLabel: "Peak",
+    unit: "°C",
+    digits: 1,
+    threshold: THRESHOLDS.tempHighC,
+    ruleText: `Battery temperature above ${THRESHOLDS.tempHighC} °C for at least ${THRESHOLDS.tempHighMinSamples} consecutive samples.`,
+    nextStep: "Inspect speed and power around the rise. Cause is not established.",
+  },
+  SOC_JUMP: {
+    peakLabel: "Rise",
+    unit: "pp",
+    digits: 1,
+    threshold: THRESHOLDS.socJumpPp,
+    ruleText: `State of charge rises by more than ${THRESHOLDS.socJumpPp} pp between two consecutive samples while current is 0 A or higher (no regen).`,
+    nextStep: "Inspect the raw SOC samples around the step. Cause is not established.",
+  },
+  GAP: {
+    peakLabel: "Gap",
+    unit: "s",
+    digits: 0,
+    threshold: THRESHOLDS.gapEventS,
+    ruleText: `No samples for more than ${THRESHOLDS.gapEventS} s.`,
+    nextStep: "Check the recording for this interval. Cause is not established.",
+  },
+};
+
+/** The window shown when an event is opened: the event plus a margin, inside the ride. */
+export function eventFocusWindow(e: DetectedEvent, full: TimeWindow): TimeWindow {
+  return {
+    startS: Math.max(full.startS, e.onsetS - THRESHOLDS.eventPadS),
+    endS: Math.min(full.endS, e.endS + THRESHOLDS.eventPadS),
+  };
+}
