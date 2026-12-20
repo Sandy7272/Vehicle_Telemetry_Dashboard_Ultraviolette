@@ -16,6 +16,7 @@ import { ReportDialog } from "@/components/shell/report-dialog";
 import { SidebarContent } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
 import { UploadDialog } from "@/components/shell/upload-dialog";
+import { useInputModality } from "@/hooks/use-input-modality";
 import { eventFocusWindow } from "@/lib/events";
 import { fullWindow } from "@/lib/telemetry/lookup";
 import { viewFromQuery } from "@/lib/views";
@@ -131,6 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   useBootstrap();
   useShortcuts(() => setHelpOpen(true));
+  useInputModality();
 
   return (
     <TooltipProvider delayDuration={200}>

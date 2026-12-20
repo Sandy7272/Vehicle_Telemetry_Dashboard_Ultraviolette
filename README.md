@@ -134,7 +134,10 @@ Grafana: dense, quiet and data first.
   marker, and the demo temperature limit as a thin dashed amber line. The series
   colours were checked for colour-vision deficiency on the panel background.
 - **Focus.** Every focusable control shows a 2px red outline when reached with
-  the keyboard.
+  the keyboard, and none after a mouse or touch interaction (for example when a
+  dropdown hands focus back to its trigger). The last input type is kept as
+  `data-input-modality` on `<html>` by `src/hooks/use-input-modality.ts`.
+  Dialogs and drawers return focus to the control that opened them.
 
 Tokens live in `src/styles.css`; shared pieces (panel, KPI strip, severity dot,
 segmented control, empty state, skeleton) are in

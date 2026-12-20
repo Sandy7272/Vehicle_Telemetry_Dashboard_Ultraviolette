@@ -147,11 +147,26 @@
     background: color-mix(in oklab, var(--series-speed) 35%, transparent);
   }
 
-  /* Keyboard focus: always a 2px red outline. Beats the primitives' outline-hidden + ring. */
+  /*
+   * Keyboard focus: a 2px red outline. Beats the primitives' outline-hidden + ring.
+   * After a mouse or touch interaction (data-input-modality="pointer", set by
+   * useInputModality) no ring shows, even where the browser still matches
+   * :focus-visible: focus handed back to a dropdown or dialog trigger, or a
+   * clicked text field. The next Tab or arrow key switches back to keyboard.
+   */
   :focus-visible {
     outline: 2px solid var(--primary) !important;
     outline-offset: 2px;
     --tw-ring-color: transparent !important;
+  }
+  [data-input-modality="pointer"] :focus-visible {
+    outline: none !important;
+  }
+  /* Red from the start, so controls that animate outline-color don't fade the ring in from grey. */
+  *,
+  ::before,
+  ::after {
+    outline-color: var(--primary);
   }
   /* Menu rows and dialog containers show focus with their own highlight. */
   [role="option"]:focus-visible,
