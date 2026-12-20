@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  ArrowUp,
-  CheckCircle2,
-  Copy,
-  LineChart,
-  Loader2,
-  Siren,
-} from "lucide-react";
+import { ArrowUp, Copy, CornerDownLeft, LineChart, Loader2, Siren } from "lucide-react";
 import { toast } from "sonner";
 import { CallState, EvidencePanel, ResultView } from "@/components/ai/evidence";
-import { DataGate, PageHeader, Panel } from "@/components/common/ui-kit";
+import { DataGate, PageHeader } from "@/components/common/ui-kit";
 import { AI_INPUT_ID } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -127,6 +119,7 @@ function AiPage() {
   const busy = turns.some((t) => t.status === "running");
   const autoSent = useRef(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const scope: Scope = { rideId: scopeRide === "all" ? null : scopeRide, window: scopeWindow };
   const scopeText = `${scope.rideId ? (rides.find((r) => r.id === scope.rideId)?.label ?? scope.rideId) : "All rides"} · ${
@@ -270,6 +263,14 @@ function AiPage() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [turns]);
 
+  // The composer starts as one line and grows with its content, up to about six lines.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [input]);
+
   const current = turns.find((t) => t.id === selected) ?? turns[turns.length - 1] ?? null;
 
   const openInChart = (t: Turn) => {
@@ -294,41 +295,42 @@ function AiPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
-        white="Ask"
-        red="The data"
-        sub="Answers come from deterministic analysis functions run on the loaded data. The language model only chooses which function to call."
+        title="AI analysis"
+        sub="Answers come from deterministic functions run on the loaded data. The language model only chooses which function to call."
         actions={
-          <div className="flex items-center gap-3">
-            <ModeBadge mode={mode} />
-            {agentAvailable && (
-              <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
-                <Switch
-                  checked={mode === "deterministic"}
-                  onCheckedChange={(on) => setMode(on ? "deterministic" : "agent")}
-                  disabled={busy}
-                  aria-label="Use deterministic query mode"
-                />
-                Deterministic mode
-              </label>
-            )}
+          <div className="flex items-center gap-4">
+            <AgentStatus mode={mode} available={agentAvailable} />
+            <label
+              className={cn(
+                "flex items-center gap-2 text-[12px] text-muted-foreground",
+                !agentAvailable && "opacity-60",
+              )}
+              title={agentAvailable ? undefined : "No AI agent is configured on the server"}
+            >
+              <Switch
+                checked={mode === "deterministic"}
+                onCheckedChange={(on) => setMode(on ? "deterministic" : "agent")}
+                disabled={busy || !agentAvailable}
+                aria-label="Use deterministic query mode"
+              />
+              Deterministic mode
+            </label>
           </div>
         }
       />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <Panel title="Conversation" bodyClassName="p-0">
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-            <span className="font-display-caps text-[9px] text-dim">Scope</span>
-            <span className="num border border-border px-2 py-1 text-[11px] text-muted-foreground">
-              {sourceName}
-            </span>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section
+          className="flex h-[640px] min-h-[520px] flex-col rounded-md bg-surface xl:h-[calc(100vh-196px)]"
+          aria-label="Conversation"
+        >
+          <header className="flex min-h-10 flex-wrap items-center gap-2 border-b border-grid px-4 py-2">
+            <h2 className="mr-auto text-[13px] font-semibold text-foreground">Conversation</h2>
+            <span className="text-[12px] text-muted-foreground">Scope</span>
             <Select value={scopeRide} onValueChange={setScopeRide}>
-              <SelectTrigger
-                className="h-8 w-[180px] rounded-sm text-[12px]"
-                aria-label="Ride scope"
-              >
+              <SelectTrigger className="h-7 w-[128px] text-[12px]" aria-label="Ride scope">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -348,12 +350,13 @@ function AiPage() {
                 )
               }
             >
-              <SelectTrigger
-                className="h-8 w-[180px] rounded-sm text-[12px]"
-                aria-label="Time window scope"
-              >
+              <SelectTrigger className="h-7 w-[150px] text-[12px]" aria-label="Time window scope">
                 <SelectValue>
-                  {scopeWindow ? fmtWindow(scopeWindow.startS, scopeWindow.endS) : "Whole ride(s)"}
+                  {scopeWindow ? (
+                    <span className="num">{fmtWindow(scopeWindow.startS, scopeWindow.endS)}</span>
+                  ) : (
+                    "Whole ride(s)"
+                  )}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -366,175 +369,203 @@ function AiPage() {
                 )}
               </SelectContent>
             </Select>
-          </div>
+          </header>
 
           <div
             ref={listRef}
-            className="max-h-[560px] min-h-[320px] space-y-5 overflow-y-auto px-4 py-5"
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
             aria-live="polite"
           >
-            {turns.length === 0 && (
-              <div className="py-6 text-center">
-                <p className="text-[13px] text-muted-foreground">
-                  Ask about rides, events, energy or temperature.
-                </p>
-                <p className="mt-1 text-[11px] text-dim">
-                  Press <kbd className="num border border-border px-1">/</kbd> anywhere to jump
-                  here.
-                </p>
-              </div>
-            )}
-            {turns.map((t) => (
-              <div key={t.id} className="space-y-2">
-                <div className="flex justify-end">
-                  <div className="max-w-[80%] border border-border bg-surface-2 px-3 py-2">
-                    <div className="font-display-caps text-[8px] text-dim">
-                      Engineer · {t.scopeText}
-                    </div>
-                    <p className="mt-1 text-[13px] text-foreground">{t.question}</p>
-                  </div>
+            {turns.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center">
+                <div className="w-full max-w-[460px]">
+                  <p className="text-[13px] text-foreground">
+                    Ask about rides, events, energy or temperature.
+                  </p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    Every number in an answer is computed by a tool call that you can inspect in the
+                    evidence panel.
+                  </p>
+                  <p className="mb-1.5 mt-5 text-[12px] text-dim">Suggested questions</p>
+                  <ul className="space-y-1">
+                    {SUPPORTED_QUESTIONS.map((q) => (
+                      <li key={q}>
+                        <button
+                          type="button"
+                          disabled={busy || mode === "checking"}
+                          onClick={() => void ask(q)}
+                          className="group flex h-9 w-full items-center gap-3 rounded-md bg-surface-2/50 px-3 text-left text-[13px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
+                        >
+                          <span className="min-w-0 flex-1 truncate">{q}</span>
+                          <CornerDownLeft
+                            className="h-3.5 w-3.5 shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div
-                  className={cn(
-                    "cursor-pointer border bg-background px-4 py-3 transition-colors",
-                    current?.id === t.id
-                      ? "corner-tick border-primary/60"
-                      : "border-border hover:border-muted-foreground/40",
-                  )}
-                  onClick={() => setSelected(t.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelected(t.id);
-                    }
-                  }}
-                  aria-label="Show the evidence for this answer"
-                >
-                  <div className="font-display-caps text-[9px] text-primary">
-                    Assistant / {t.mode === "agent" ? "Computed answer" : "Deterministic answer"}
-                  </div>
-                  {t.status === "running" && t.answer === "" ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      {t.calls.length === 0
-                        ? t.mode === "agent"
-                          ? "Choosing tools…"
-                          : "Matching the question…"
-                        : t.calls.map((c) => (
-                            <span
-                              key={c.call.id}
-                              className="num border border-border px-1.5 py-0.5 text-[11px]"
-                            >
-                              {c.result ? "✓" : "Running"} {c.call.name}
-                              {c.result ? "" : "…"}
-                            </span>
-                          ))}
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {turns.map((t) => (
+                  <div key={t.id} className="space-y-2">
+                    <div className="flex flex-col items-end">
+                      <p className="max-w-[80%] rounded-md bg-surface-2 px-3 py-2 text-[13px] text-foreground">
+                        {t.question}
+                      </p>
+                      <span className="num mt-1 text-[11px] text-dim">{t.scopeText}</span>
                     </div>
-                  ) : (
-                    <p
+                    <div
                       className={cn(
-                        "mt-2 whitespace-pre-wrap text-[14px] leading-relaxed",
-                        t.status === "error" ? "text-danger" : "text-foreground",
+                        "-mx-2 cursor-pointer rounded-md px-2 py-2 transition-colors",
+                        current?.id === t.id ? "bg-surface-2/50" : "hover:bg-surface-2/30",
                       )}
+                      onClick={() => setSelected(t.id)}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={current?.id === t.id}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelected(t.id);
+                        }
+                      }}
+                      aria-label="Show the evidence for this answer"
                     >
-                      {t.answer}
-                      {t.status === "running" && (
-                        <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-primary align-middle" />
-                      )}
-                    </p>
-                  )}
-                  {t.status === "done" &&
-                    t.calls.some((c) => c.result?.ok && c.result.display.kind !== "none") && (
-                      <div className="mt-3 border-t border-border pt-3">
-                        <ResultView
-                          display={
-                            t.calls.find((c) => c.result?.ok && c.result.display.kind !== "none")!
-                              .result!.display
-                          }
-                          compact
-                        />
+                      <div className="flex items-center gap-2 text-[12px]">
+                        <span className="font-medium text-muted-foreground">Assistant</span>
+                        <span className="text-dim">
+                          {t.mode === "agent" ? "Agent · tool calling" : "Deterministic"}
+                        </span>
+                        {current?.id === t.id && t.calls.length > 0 && (
+                          <span className="ml-auto text-[11px] text-dim">Evidence shown →</span>
+                        )}
                       </div>
-                    )}
-                  {t.status === "done" && (
-                    <div className="mt-3 space-y-2 border-t border-border pt-2">
-                      {t.source && (
-                        <div className="num text-[11px] text-muted-foreground">
-                          Source: {t.source}
+                      {t.status === "running" && t.answer === "" ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          {t.calls.length === 0
+                            ? t.mode === "agent"
+                              ? "Choosing tools…"
+                              : "Matching the question…"
+                            : t.calls.map((c) => (
+                                <span
+                                  key={c.call.id}
+                                  className="num rounded bg-surface-2 px-1.5 py-0.5 text-[11px]"
+                                >
+                                  {c.result ? "✓" : "Running"} {c.call.name}
+                                  {c.result ? "" : "…"}
+                                </span>
+                              ))}
+                        </div>
+                      ) : t.status === "error" ? (
+                        <p className="mt-1.5 flex items-start gap-2 text-[13px] text-foreground">
+                          <span
+                            className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-danger"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <span className="sr-only">Error: </span>
+                            {t.answer}
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
+                          {t.answer}
+                          {t.status === "running" && (
+                            <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-muted-foreground align-middle" />
+                          )}
+                        </p>
+                      )}
+                      {t.status === "done" &&
+                        t.calls.some((c) => c.result?.ok && c.result.display.kind !== "none") && (
+                          <div className="mt-3 rounded-md bg-background/60 px-3 py-2.5">
+                            <ResultView
+                              display={
+                                t.calls.find(
+                                  (c) => c.result?.ok && c.result.display.kind !== "none",
+                                )!.result!.display
+                              }
+                              compact
+                            />
+                          </div>
+                        )}
+                      {t.status === "done" && (
+                        <div className="mt-2 space-y-1">
+                          {t.source && (
+                            <div className="num text-[11px] text-dim">
+                              Source: {t.source.replaceAll(" / ", " · ")}
+                            </div>
+                          )}
+                          {t.grounding && <GroundingNote g={t.grounding} />}
+                          <div
+                            className="-ml-2 flex flex-wrap gap-0.5 pt-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 text-[12px]"
+                              onClick={() => openInChart(t)}
+                              disabled={t.calls.length === 0}
+                            >
+                              <LineChart /> Open in chart
+                            </Button>
+                            {eventOf(t) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-[12px]"
+                                onClick={() =>
+                                  void navigate({
+                                    to: "/events/$eventId",
+                                    params: { eventId: eventOf(t)! },
+                                  })
+                                }
+                              >
+                                <Siren /> Open event
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 text-[12px]"
+                              onClick={async () => {
+                                const text = `${t.question}\n\n${t.answer}\n\nSource: ${t.source}\nTool calls:\n${t.calls
+                                  .map((c) => `- ${c.call.name}(${JSON.stringify(c.call.args)})`)
+                                  .join("\n")}`;
+                                try {
+                                  await navigator.clipboard.writeText(text);
+                                  toast.success("Analysis copied.");
+                                } catch {
+                                  toast.error("The clipboard is not available.");
+                                }
+                              }}
+                            >
+                              <Copy /> Copy
+                            </Button>
+                          </div>
                         </div>
                       )}
-                      {t.grounding && <GroundingBadge g={t.grounding} />}
-                      <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openInChart(t)}
-                          disabled={t.calls.length === 0}
-                        >
-                          <LineChart /> Open in chart
-                        </Button>
-                        {eventOf(t) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                              void navigate({
-                                to: "/events/$eventId",
-                                params: { eventId: eventOf(t)! },
-                              })
-                            }
-                          >
-                            <Siren /> Open event
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={async () => {
-                            const text = `${t.question}\n\n${t.answer}\n\nSource: ${t.source}\nTool calls:\n${t.calls
-                              .map((c) => `- ${c.call.name}(${JSON.stringify(c.call.args)})`)
-                              .join("\n")}`;
-                            try {
-                              await navigator.clipboard.writeText(text);
-                              toast.success("Analysis copied.");
-                            } catch {
-                              toast.error("The clipboard is not available.");
-                            }
-                          }}
-                        >
-                          <Copy /> Copy analysis
-                        </Button>
-                      </div>
                     </div>
-                  )}
-                </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
 
-          <div className="border-t border-border px-4 py-3">
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {SUPPORTED_QUESTIONS.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  disabled={busy || mode === "checking"}
-                  onClick={() => void ask(q)}
-                  className="border border-border px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
+          <div className="border-t border-grid px-4 py-3">
             <form
-              className="flex items-end gap-2"
+              className="relative"
               onSubmit={(e) => {
                 e.preventDefault();
                 void ask(input);
               }}
             >
               <Textarea
+                ref={inputRef}
                 id={AI_INPUT_ID}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -544,80 +575,130 @@ function AiPage() {
                     void ask(input);
                   }
                 }}
-                placeholder="Ask about the loaded rides…  (Enter to send, Shift+Enter for a new line)"
-                className="min-h-[44px] flex-1 resize-none rounded-sm text-[13px]"
+                placeholder="Ask about the loaded rides…"
+                className="min-h-9 resize-none border-0 bg-surface-2 py-2 pl-3 pr-11 leading-5"
                 rows={1}
                 maxLength={500}
                 aria-label="Question"
               />
               <Button
                 type="submit"
+                variant="secondary"
+                size="icon-sm"
+                className="absolute bottom-1 right-1 bg-accent hover:bg-[#2c3036] disabled:bg-transparent"
                 disabled={busy || !input.trim() || mode === "checking"}
                 aria-label="Send"
               >
-                {busy ? <Loader2 className="animate-spin" /> : <ArrowUp />} Ask
+                {busy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
               </Button>
             </form>
+            <div className="mt-1.5 flex justify-between text-[11px] text-dim">
+              <span>Enter to send · Shift+Enter for a new line</span>
+              <span className="hidden sm:inline">
+                Press <kbd className="num rounded bg-surface-2 px-1 text-muted-foreground">/</kbd>{" "}
+                to focus
+              </span>
+            </div>
           </div>
-        </Panel>
+        </section>
 
-        <div className="xl:sticky xl:top-[92px]">
-          <Panel title="Evidence & tool results" active={!!current}>
+        <section
+          className="flex min-h-[320px] flex-col rounded-md bg-surface xl:sticky xl:top-[72px] xl:h-[calc(100vh-196px)] xl:min-h-[520px]"
+          aria-label="Evidence"
+        >
+          <header className="flex min-h-10 items-center justify-between gap-2 border-b border-grid px-4 py-2">
+            <h2 className="text-[13px] font-semibold text-foreground">Evidence</h2>
+            {current && (
+              <span className="num text-[12px] text-dim">
+                {current.calls.length} tool call{current.calls.length === 1 ? "" : "s"}
+              </span>
+            )}
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {current ? (
               <>
                 <p className="mb-3 text-[12px] text-muted-foreground">
-                  For: <span className="text-foreground">{current.question}</span>
+                  For <span className="text-foreground">“{current.question}”</span>
                 </p>
                 <EvidencePanel calls={current.calls} />
               </>
             ) : (
-              <p className="text-[13px] text-muted-foreground">
-                Each tool call behind an answer appears here with its inputs and results.
-              </p>
+              <EvidenceEmpty />
             )}
-          </Panel>
-        </div>
+          </div>
+        </section>
       </div>
     </div>
   );
 }
 
-function ModeBadge({ mode }: { mode: Mode }) {
+function AgentStatus({ mode, available }: { mode: Mode; available: boolean }) {
   if (mode === "checking") {
     return (
-      <span className="inline-flex items-center gap-1.5 border border-border px-2 py-1 text-[11px] text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Checking for an AI
-        connection…
+      <span className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-dim" aria-hidden="true" />
+        Checking agent…
       </span>
     );
   }
-  if (mode === "agent") {
-    return (
-      <span className="inline-flex items-center gap-1.5 border border-ok/50 px-2 py-1 font-display-caps text-[9px] text-ok">
-        <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" /> Agent connected ·
-        tool calling
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 border border-warn/60 bg-warn/10 px-2 py-1 font-display-caps text-[9px] text-warn">
-      <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Deterministic query mode (no AI
-      connected)
+  return available ? (
+    <span className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+      <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+      Agent connected
+    </span>
+  ) : (
+    <span
+      className="inline-flex items-center gap-2 text-[12px] text-muted-foreground"
+      title="Questions are matched to fixed query patterns instead"
+    >
+      <span className="h-2 w-2 rounded-full bg-warn" aria-hidden="true" />
+      No agent connected
     </span>
   );
 }
 
-function GroundingBadge({ g }: { g: GroundingReport }) {
+/** What the evidence panel will hold, with a faint example of a tool call card. */
+function EvidenceEmpty() {
+  return (
+    <div className="space-y-4">
+      <p className="text-[13px] text-muted-foreground">
+        Each answer is built from tool calls. They appear here with their inputs, the result they
+        returned and the raw JSON, so every number can be checked.
+      </p>
+      <div aria-hidden="true" className="space-y-2 opacity-50">
+        {[0.62, 0.48].map((w, i) => (
+          <div key={i} className="rounded-md bg-background/70">
+            <div className="flex items-center gap-2 border-b border-grid px-3 py-2">
+              <span className="num text-[11px] text-dim">{String(i + 1).padStart(2, "0")}</span>
+              <span className="h-2 rounded-full bg-surface-2" style={{ width: `${w * 100}%` }} />
+              <span className="ml-auto h-2 w-2 rounded-full bg-surface-2" />
+            </div>
+            <div className="space-y-2 px-3 py-2.5">
+              {[0.8, 0.55, 0.35].map((b) => (
+                <div key={b} className="flex items-center gap-2">
+                  <span className="h-2 w-12 rounded-full bg-surface-2" />
+                  <span className="h-2 rounded-full bg-surface-2" style={{ width: `${b * 60}%` }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GroundingNote({ g }: { g: GroundingReport }) {
   if (g.checked === 0) return null;
   return g.untraced.length === 0 ? (
-    <div className="inline-flex items-center gap-1.5 text-[11px] text-ok">
-      <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> All {g.checked} numbers in this answer
-      trace back to tool results.
+    <div className="flex items-center gap-1.5 text-[11px] text-dim">
+      <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
+      All {g.checked} numbers trace back to tool results.
     </div>
   ) : (
-    <div className="inline-flex items-center gap-1.5 text-[11px] text-warn">
-      <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Not found in any tool result:{" "}
-      {g.untraced.join(", ")}. Treat with care.
+    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
+      Not found in any tool result: {g.untraced.join(", ")}. Treat with care.
     </div>
   );
 }

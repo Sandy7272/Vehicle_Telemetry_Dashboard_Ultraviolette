@@ -12,13 +12,20 @@ makes up a number.
 
 ## Screenshots
 
-| Page          | What to look at                                                         | Screenshot                                                                                                                                                  |
-| ------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ride Overview | KPI row, five synchronized charts, event summary                        | <img src="docs/screenshots/ride-overview.png" alt="Ride Overview: KPI cards, five synchronized charts and the event summary" width="480">                   |
-| Event detail  | Focused charts, evidence, review status, raw samples                    | <img src="docs/screenshots/event-detail.png" alt="Event detail for the Ride C temperature excursion" width="480">                                           |
-| Compare rides | Side-by-side table, overlaid signals, notable differences               | <img src="docs/screenshots/compare.png" alt="Compare Ride A and Ride C" width="480">                                                                        |
-| Map replay    | Route coloured by speed, shared cursor with the charts, selected sample | <img src="docs/screenshots/map-replay.png" alt="Map replay with the cursor at the temperature peak" width="480">                                            |
-| AI analysis   | Answer, tool call in the evidence panel, grounding check                | <img src="docs/screenshots/ai-analysis.png" alt="AI analysis answering when the maximum battery temperature occurred, with the evidence panel" width="480"> |
+| Page          | What to look at                                                         | Screenshot                                                                                                                                                        |
+| ------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ride Overview | KPI strip, five synchronized charts, event list                         | <img src="docs/screenshots/after/ride-overview.png" alt="Ride Overview: KPI strip, five synchronized charts and the event list" width="480">                      |
+| Event detail  | Focused charts, evidence, review status, raw samples                    | <img src="docs/screenshots/after/event-detail.png" alt="Event detail for the Ride C temperature excursion" width="480">                                           |
+| Compare rides | Side-by-side table, overlaid signals, notable differences               | <img src="docs/screenshots/after/compare.png" alt="Compare Ride A and Ride C" width="480">                                                                        |
+| Map replay    | Route coloured by speed, shared cursor with the charts, selected sample | <img src="docs/screenshots/after/map-replay.png" alt="Map replay with the cursor at the temperature peak" width="480">                                            |
+| AI analysis   | Answer, tool call in the evidence panel, grounding check                | <img src="docs/screenshots/after/ai-analysis.png" alt="AI analysis answering when the maximum battery temperature occurred, with the evidence panel" width="480"> |
+
+Every page, the upload dialog and the report preview are in
+[`docs/screenshots/after/`](docs/screenshots/after/) (1440×900), with a
+1920×1080 set in [`after/1920/`](docs/screenshots/after/1920/) and loading,
+empty, error and keyboard-focus states in
+[`after/states/`](docs/screenshots/after/states/). The previous design is kept
+in [`docs/screenshots/before/`](docs/screenshots/before/) for comparison.
 
 ## Run it
 
@@ -54,12 +61,12 @@ draws on a plain grid.
 
 About five minutes, in this order:
 
-1. **Upload a broken file.** Click **Upload CSV**, then **Try bad_rides.csv**.
+1. **Upload a broken file.** Click **Upload** in the top bar, then **Try bad_rides.csv**.
    The summary shows 7 rejected rows, each with its line number and reason,
    plus a gap, an unsorted ride and a GPS dropout. Click **Load anyway**:
    nothing is dropped silently.
-2. **Load the demo.** Click the warnings badge under _Data source_ in the
-   sidebar, then **Load demo data**.
+2. **Load the demo.** Click the data-warnings row under _Data source_ at the
+   bottom of the sidebar, then **Load demo data**.
 3. **Open the temperature event.** Go to **Events** and open Ride C ·
    `TEMP_HIGH`. Peak 57.9 °C at 08:11, the rule that fired, and the
    ground-truth label the detector never read.
@@ -73,15 +80,15 @@ About five minutes, in this order:
    ride, the raw JSON, and the check that every number in the answer came from
    a tool result. Without `LOVABLE_API_KEY` the same call runs in deterministic
    mode.
-7. **Export the report.** Click **Export report**, then **Download .md** or
-   **Download PDF**.
+7. **Export the report.** Click **Export** (the red button, top right), then
+   **Download .md** or **Download PDF**.
 
 ## Pages
 
 - **Ride Overview** (`/`): six KPIs (distance, average speed, net energy, ΔSOC,
   max temperature, events) and five charts that share one cursor and one zoom.
-  Drag across any chart to zoom everything, KPIs included. Click a red band or an
-  event card to zoom to that event ± 60 s. A table view shows the raw samples.
+  Drag across any chart to zoom everything, KPIs included. Click an event band or an
+  event row to zoom to that event ± 60 s. A table view shows the raw samples.
 - **Events** (`/events`) and **Event detail** (`/events/$eventId`): every
   detected event across rides, filterable by ride, rule and review status. The
   detail page shows the focused signals, the rule and the values that triggered
@@ -99,13 +106,39 @@ About five minutes, in this order:
 - **Methodology** (`/methodology`): how each number is computed, every
   threshold, the data contract and the list of automated checks.
 
-Also: **Upload CSV** (with a validation summary before loading, a template and
-a deliberately broken `bad_rides.csv`), **Export report** (Markdown, or PDF via
+Also: **Upload** (with a validation summary before loading, a template and
+a deliberately broken `bad_rides.csv`), **Export** (Markdown, or PDF via
 the print dialog), a **data-quality drawer**, **live replay** (a simulated
 stream that ends with a check that the replayed metrics match the offline
 ones), **saved views** that can be shared as a URL
 (`/?ride=ride_c&from=449&to=534&hide=motorRpm`), and keyboard shortcuts (press
 `?`).
+
+## Design
+
+The UI follows the conventions of engineering tools such as Foxglove Studio and
+Grafana: dense, quiet and data first.
+
+- **Colour.** Background `#0E0F11`, panels `#15171A`, raised `#1C1F23`,
+  borders `#26292E` used sparingly. Red `#E3001B` is reserved for the active nav
+  indicator, the one primary button (Export), the selected ride and event bands
+  on charts. Status colours (critical `#F04438`, warning `#F79009`, ok `#12B76A`)
+  only mark status, as 8px dots or lightly tinted tags. KPI values are always
+  neutral.
+- **Type.** Inter for all UI text, in sentence case. JetBrains Mono with tabular
+  figures for numbers, timestamps and tool calls. The wide display face is used
+  only for the small "Motor Lab" wordmark.
+- **Charts.** Stacked 140px panels with a 20px header (signal and unit on the
+  left, value at the cursor on the right), 1.5px lines, faint gridlines, one
+  shared crosshair and tooltip, event bands as an 8% red tint with a thin top
+  marker, and the demo temperature limit as a thin dashed amber line. The series
+  colours were checked for colour-vision deficiency on the panel background.
+- **Focus.** Every focusable control shows a 2px red outline when reached with
+  the keyboard.
+
+Tokens live in `src/styles.css`; shared pieces (panel, KPI strip, severity dot,
+segmented control, empty state, skeleton) are in
+`src/components/common/ui-kit.tsx`.
 
 ## Architecture
 

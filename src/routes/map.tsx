@@ -3,10 +3,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Pause, Play, RotateCcw } from "lucide-react";
 import { SIGNALS } from "@/config/signals";
 import { ChartStack } from "@/components/charts/chart-stack";
-import { DataGate, EmptyState, PageHeader, Panel, Unit } from "@/components/common/ui-kit";
+import {
+  DataGate,
+  EmptyState,
+  PageHeader,
+  Panel,
+  Segmented,
+  SeverityDot,
+  Unit,
+} from "@/components/common/ui-kit";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSelection } from "@/hooks/use-selection";
 import { RULE_LABELS } from "@/lib/events";
 import { fmtNum, fmtTime } from "@/lib/format";
@@ -103,35 +110,30 @@ function MapPage() {
   const colors = BAND_COLORS[signal];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
-        white="Map"
-        red="Replay"
-        sub={`${ride.label} GPS trace. Hover the route, the charts or press play: map, panel and charts share one cursor.`}
+        title="Map replay"
+        sub={`${ride.label} GPS trace. The map, the sample panel and the charts share one cursor.`}
         actions={
-          <ToggleGroup
-            type="single"
-            value={signal}
-            onValueChange={(v) => v && setSignal(v as MapSignal)}
-            aria-label="Colour the route by"
-            className="gap-0"
-          >
-            {(["speed", "temp", "power"] as MapSignal[]).map((s) => (
-              <ToggleGroupItem
-                key={s}
-                value={s}
-                className="h-9 rounded-none border border-border px-3 font-display-caps text-[9px] data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-              >
-                {MAP_LEGENDS[s].label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] text-muted-foreground">Colour by</span>
+            <Segmented
+              ariaLabel="Colour the route by"
+              value={signal}
+              onChange={setSignal}
+              options={(["speed", "temp", "power"] as MapSignal[]).map((s) => ({
+                value: s,
+                label:
+                  s === "temp" ? "Temperature" : MAP_LEGENDS[s].label.replace("Battery p", "P"),
+              }))}
+            />
+          </div>
         }
       />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-3">
-          <div className="relative h-[480px] overflow-hidden border border-border bg-surface">
+        <div className="overflow-hidden rounded-md bg-surface">
+          <div className="relative h-[460px]">
             {mounted ? (
               <Suspense fallback={<div className="h-full w-full animate-pulse bg-surface" />}>
                 <RouteMap
@@ -147,34 +149,36 @@ function MapPage() {
             ) : (
               <div className="h-full w-full bg-surface" aria-busy="true" />
             )}
-            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] border border-border bg-background/90 px-3 py-2">
-              <div className="font-display-caps text-[9px] text-muted-foreground">
-                {legend.label} <Unit>{legend.unit}</Unit>
+            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-md bg-surface/95 px-3 py-2 shadow-lg">
+              <div className="text-[12px] font-medium text-foreground">
+                {legend.label}
+                <Unit>{legend.unit}</Unit>
               </div>
               <ul className="mt-1.5 space-y-1">
                 {legend.bands.map((b, i) => (
-                  <li key={b} className="flex items-center gap-2 text-[11px] text-foreground">
+                  <li key={b} className="flex items-center gap-2 text-[11px] text-muted-foreground">
                     <span
-                      className="inline-block h-[3px] w-5"
+                      className="inline-block h-[3px] w-4 rounded-full"
                       style={{ background: colors[i] }}
                       aria-hidden="true"
                     />
                     <span className="num">{b}</span>
                   </li>
                 ))}
-                <li className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                <li className="flex items-center gap-2 text-[11px] text-dim">
                   <span
-                    className="inline-block h-[3px] w-5 border-t border-dashed border-muted-foreground"
+                    className="inline-block h-0 w-4 border-t border-dashed border-dim"
                     aria-hidden="true"
                   />
-                  No line = no valid GPS / gap
+                  No line: no valid GPS or a gap
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border border-border bg-surface px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-3 border-t border-grid px-3 py-2">
             <Button
+              variant="secondary"
               size="sm"
               onClick={() => {
                 if (!playing && (cursorT === null || cursorT >= full.endS)) setCursor(full.startS);
@@ -182,27 +186,20 @@ function MapPage() {
                 setPlaying((p) => !p);
               }}
               aria-label={playing ? "Pause" : "Play"}
+              className="w-[76px]"
             >
               {playing ? <Pause /> : <Play />} {playing ? "Pause" : "Play"}
             </Button>
-            <ToggleGroup
-              type="single"
+            <Segmented
+              ariaLabel="Playback speed"
               value={String(rate)}
-              onValueChange={(v) => v && setRate(Number(v))}
-              className="gap-0"
-              aria-label="Playback speed"
-            >
-              {RATES.map((r) => (
-                <ToggleGroupItem
-                  key={r}
-                  value={String(r)}
-                  className="num h-8 rounded-none border border-border px-2.5 text-[11px] data-[state=on]:bg-foreground data-[state=on]:text-background"
-                >
-                  {r}×
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <span className="num w-12 text-[11px] text-muted-foreground">
+              onChange={(v) => setRate(Number(v))}
+              options={RATES.map((r) => ({
+                value: String(r),
+                label: <span className="num">{r}×</span>,
+              }))}
+            />
+            <span className="num w-11 text-[12px] text-muted-foreground">
               {fmtTime(cursorT ?? full.startS)}
             </span>
             <Slider
@@ -217,9 +214,7 @@ function MapPage() {
                 setCursor(v[0] ?? null);
               }}
             />
-            <span className="num w-12 text-right text-[11px] text-muted-foreground">
-              {fmtTime(full.endS)}
-            </span>
+            <span className="num w-11 text-right text-[12px] text-dim">{fmtTime(full.endS)}</span>
             <Button
               variant="ghost"
               size="sm"
@@ -234,45 +229,64 @@ function MapPage() {
           </div>
         </div>
 
-        <Panel title="Selected sample" active={!!sample}>
+        <Panel
+          title="Selected sample"
+          actions={
+            sample ? (
+              <span className="num text-[12px] text-dim">
+                <span className="text-foreground">{fmtTime(sample.t)}</span> / {fmtTime(full.endS)}
+              </span>
+            ) : undefined
+          }
+        >
           {!sample ? (
-            <p className="text-[13px] text-muted-foreground">
-              Hover the route or a chart, tap a point, or press play to select a sample.
-            </p>
+            <div className="space-y-3">
+              <p className="text-[13px] text-muted-foreground">
+                Hover the route or a chart, click a point, or press play to select a sample.
+              </p>
+              <dl aria-hidden="true" className="space-y-2.5 opacity-60">
+                {(["speedKmh", "motorRpm", "batteryTempC", "powerKw", "socPct"] as SignalKey[]).map(
+                  (k) => (
+                    <div key={k} className="flex items-center justify-between text-[13px]">
+                      <dt className="text-dim">{SIGNALS[k].label}</dt>
+                      <dd className="num text-dim">—</dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            </div>
           ) : (
             <div className="space-y-3">
-              <div className="flex items-baseline justify-between">
-                <span className="num text-[26px] leading-none text-foreground">
-                  {fmtTime(sample.t)}
-                </span>
-                <span className="num text-[12px] text-muted-foreground">
-                  / {fmtTime(full.endS)}
-                </span>
-              </div>
-              <dl className="divide-y divide-border border-y border-border">
+              <dl className="divide-y divide-grid">
                 {(["speedKmh", "motorRpm", "batteryTempC", "powerKw", "socPct"] as SignalKey[]).map(
                   (k) => (
                     <div key={k} className="flex items-baseline justify-between py-1.5 text-[13px]">
                       <dt className="text-muted-foreground">{SIGNALS[k].label}</dt>
                       <dd className="num text-foreground">
                         {fmtNum(sample[k], SIGNALS[k].digits)}{" "}
-                        <span className="text-[11px] text-muted-foreground">{SIGNALS[k].unit}</span>
+                        <span className="text-[12px] text-dim">{SIGNALS[k].unit}</span>
                       </dd>
                     </div>
                   ),
                 )}
                 <div className="flex items-baseline justify-between py-1.5 text-[13px]">
                   <dt className="text-muted-foreground">GPS</dt>
-                  <dd className={hasPosition(sample) ? "num text-foreground" : "text-warn"}>
-                    {hasPosition(sample)
-                      ? `${sample.lat.toFixed(5)}, ${sample.lon.toFixed(5)}`
-                      : "No valid fix"}
-                  </dd>
+                  {hasPosition(sample) ? (
+                    <dd className="num text-foreground">
+                      {sample.lat.toFixed(5)}, {sample.lon.toFixed(5)}
+                    </dd>
+                  ) : (
+                    <dd className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <span className="h-2 w-2 rounded-full bg-warn" aria-hidden="true" />
+                      No valid fix
+                    </dd>
+                  )}
                 </div>
               </dl>
               {eventHere ? (
-                <div className="border border-danger/50 bg-danger/10 px-3 py-2">
-                  <div className="text-[13px] text-danger">
+                <div className="rounded-md bg-surface-2 px-3 py-2">
+                  <div className="flex items-center gap-2 text-[13px] text-foreground">
+                    <SeverityDot severity={eventHere.severity} />
                     {eventHere.ruleId === "TEMP_HIGH"
                       ? "Temperature event at this point"
                       : `${RULE_LABELS[eventHere.ruleId]} at this point`}
@@ -280,7 +294,7 @@ function MapPage() {
                   <Link
                     to="/events/$eventId"
                     params={{ eventId: eventHere.id }}
-                    className="mt-1 inline-flex items-center gap-1 text-[12px] text-foreground underline decoration-primary underline-offset-4"
+                    className="mt-1 inline-flex items-center gap-1 pl-4 text-[12px] text-muted-foreground hover:text-foreground hover:underline"
                   >
                     Open event details <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </Link>
@@ -289,8 +303,8 @@ function MapPage() {
                 <p className="text-[12px] text-dim">No detected event at this point.</p>
               )}
               {pinned && (
-                <p className="text-[11px] text-dim">
-                  Pinned. Tap the map away from the route to release.
+                <p className="text-[12px] text-dim">
+                  Pinned. Click the map away from the route to release.
                 </p>
               )}
             </div>
@@ -298,12 +312,16 @@ function MapPage() {
         </Panel>
       </div>
 
-      <Panel title="Speed and temperature" bodyClassName="px-2 py-3">
+      <Panel
+        title="Speed and temperature"
+        actions={<span className="text-[12px] text-dim">Event bands shaded</span>}
+        bodyClassName="px-2 pb-2"
+      >
         <ChartStack
           ride={ride}
           window={full}
           signals={MINI}
-          height={90}
+          height={96}
           bands={bands}
           markers={markers}
           cursorT={cursorT}

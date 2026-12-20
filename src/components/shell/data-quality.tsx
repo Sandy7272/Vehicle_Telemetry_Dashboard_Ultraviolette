@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle2, RefreshCw, Upload } from "lucide-react";
+import type { ReactNode } from "react";
+import { AlertTriangle, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -25,24 +26,26 @@ function Stat({
   tone?: "warn" | "danger" | "ok";
 }) {
   return (
-    <div className="border border-border bg-surface px-3 py-2">
-      <div className="font-display-caps text-[9px] text-muted-foreground">{label}</div>
-      <div
-        className={cn(
-          "num mt-1 text-[18px]",
-          tone === "warn"
-            ? "text-warn"
-            : tone === "danger"
-              ? "text-danger"
-              : tone === "ok"
-                ? "text-ok"
-                : "text-foreground",
+    <div className="bg-surface px-3 py-2">
+      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+        {tone && (
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              tone === "warn" ? "bg-warn" : tone === "danger" ? "bg-danger" : "bg-ok",
+            )}
+            aria-hidden="true"
+          />
         )}
-      >
-        {value}
+        {label}
       </div>
+      <div className="num mt-0.5 text-[18px] font-semibold text-foreground">{value}</div>
     </div>
   );
+}
+
+function SubTitle({ children }: { children: ReactNode }) {
+  return <h3 className="mb-2 text-[13px] font-semibold text-foreground">{children}</h3>;
 }
 
 /** The validation result of one file. Shared by the drawer and the upload dialog. */
@@ -58,17 +61,17 @@ export function QualitySummary({
     <div className="space-y-5">
       {report.fatalError && (
         <div
-          className="flex gap-2 border border-danger/60 bg-danger/10 px-3 py-2 text-[13px] text-danger"
+          className="flex gap-2.5 rounded-md bg-danger/10 px-3 py-2.5 text-[13px] text-foreground"
           role="alert"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
           <div>
             <div className="font-medium">This file cannot be loaded.</div>
-            <div>{report.fatalError}</div>
+            <div className="text-muted-foreground">{report.fatalError}</div>
           </div>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md bg-border sm:grid-cols-4">
         <Stat label="Rows in file" value={report.totalRows.toLocaleString("en-US")} />
         <Stat
           label="Accepted"
@@ -105,14 +108,12 @@ export function QualitySummary({
 
       {report.missingColumns.length > 0 && (
         <div>
-          <h3 className="mb-2 font-display-caps text-[10px] text-foreground">
-            Missing required columns
-          </h3>
+          <SubTitle>Missing required columns</SubTitle>
           <div className="flex flex-wrap gap-1.5">
             {report.missingColumns.map((c) => (
               <code
                 key={c}
-                className="num border border-danger/50 px-1.5 py-0.5 text-[11px] text-danger"
+                className="num rounded bg-danger/10 px-1.5 py-0.5 text-[11px] text-danger"
               >
                 {c}
               </code>
@@ -122,17 +123,17 @@ export function QualitySummary({
       )}
 
       <div>
-        <h3 className="mb-2 font-display-caps text-[10px] text-foreground">Warnings</h3>
+        <SubTitle>Warnings</SubTitle>
         {report.warnings.length === 0 ? (
-          <p className="flex items-center gap-2 text-[13px] text-ok">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> No warnings.
+          <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" /> No warnings.
           </p>
         ) : (
           <ul className="space-y-1.5">
             {report.warnings.map((w) => (
               <li key={w} className="flex gap-2 text-[13px] text-muted-foreground">
-                <AlertTriangle
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn"
+                <span
+                  className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-warn"
                   aria-hidden="true"
                 />
                 {w}
@@ -144,25 +145,23 @@ export function QualitySummary({
 
       {report.gaps.length > 0 && (
         <div>
-          <h3 className="mb-2 font-display-caps text-[10px] text-foreground">
-            Time gaps (skipped in integration)
-          </h3>
-          <table className="w-full text-[12px]">
-            <thead>
-              <tr className="border-b border-border text-left text-muted-foreground">
-                <th className="py-1.5 font-normal">Ride</th>
-                <th className="py-1.5 font-normal">From</th>
-                <th className="py-1.5 font-normal">To</th>
-                <th className="py-1.5 text-right font-normal">Missing</th>
+          <SubTitle>Time gaps, skipped in integration</SubTitle>
+          <table className="w-full overflow-hidden rounded-md text-[12px]">
+            <thead className="bg-surface-2">
+              <tr className="text-left text-muted-foreground">
+                <th className="px-2 py-1.5 font-medium">Ride</th>
+                <th className="px-2 py-1.5 font-medium">From</th>
+                <th className="px-2 py-1.5 font-medium">To</th>
+                <th className="px-2 py-1.5 text-right font-medium">Missing</th>
               </tr>
             </thead>
-            <tbody className="num">
+            <tbody>
               {report.gaps.slice(0, MAX_ROWS).map((g) => (
-                <tr key={`${g.rideId}-${g.startS}`} className="border-b border-border/60">
-                  <td className="py-1.5">{rideLabel(g.rideId)}</td>
-                  <td className="py-1.5">{fmtTime(g.startS)}</td>
-                  <td className="py-1.5">{fmtTime(g.endS)}</td>
-                  <td className="py-1.5 text-right">{fmtNum(g.dtS, 1)} s</td>
+                <tr key={`${g.rideId}-${g.startS}`} className="border-t border-grid">
+                  <td className="px-2 py-1.5">{rideLabel(g.rideId)}</td>
+                  <td className="num px-2 py-1.5">{fmtTime(g.startS)}</td>
+                  <td className="num px-2 py-1.5">{fmtTime(g.endS)}</td>
+                  <td className="num px-2 py-1.5 text-right">{fmtNum(g.dtS, 1)} s</td>
                 </tr>
               ))}
             </tbody>
@@ -172,26 +171,24 @@ export function QualitySummary({
 
       {rejected.length > 0 && (
         <div>
-          <h3 className="mb-2 font-display-caps text-[10px] text-foreground">
+          <SubTitle>
             Rejected rows{" "}
             {rejected.length > MAX_ROWS && (
-              <span className="text-muted-foreground">(first {MAX_ROWS})</span>
+              <span className="font-normal text-muted-foreground">(first {MAX_ROWS})</span>
             )}
-          </h3>
-          <div
-            className={cn("overflow-auto border border-border", compact ? "max-h-56" : "max-h-80")}
-          >
+          </SubTitle>
+          <div className={cn("overflow-auto rounded-md", compact ? "max-h-56" : "max-h-80")}>
             <table className="w-full text-[12px]">
               <thead className="sticky top-0 bg-surface-2">
                 <tr className="text-left text-muted-foreground">
-                  <th className="px-2 py-1.5 font-normal">Line</th>
-                  <th className="px-2 py-1.5 font-normal">Ride</th>
-                  <th className="px-2 py-1.5 font-normal">Reason</th>
+                  <th className="px-2 py-1.5 font-medium">Line</th>
+                  <th className="px-2 py-1.5 font-medium">Ride</th>
+                  <th className="px-2 py-1.5 font-medium">Reason</th>
                 </tr>
               </thead>
               <tbody>
                 {rejected.slice(0, MAX_ROWS).map((r) => (
-                  <tr key={`${r.row}-${r.reason}`} className="border-t border-border/60">
+                  <tr key={`${r.row}-${r.reason}`} className="border-t border-grid">
                     <td className="num px-2 py-1.5">{r.row}</td>
                     <td className="num px-2 py-1.5 text-muted-foreground">{r.rideId ?? "—"}</td>
                     <td className="px-2 py-1.5">{r.reason}</td>
@@ -214,14 +211,9 @@ export function DataQualityDrawer() {
   const setUploadOpen = useTelemetry((s) => s.setUploadOpen);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto border-border bg-background sm:max-w-xl"
-      >
-        <SheetHeader className="mb-5">
-          <SheetTitle className="font-display-caps text-[16px] font-normal">
-            Data <span className="text-primary">quality</span>
-          </SheetTitle>
+      <SheetContent side="right" className="w-full overflow-y-auto border-border sm:max-w-xl">
+        <SheetHeader className="mb-4">
+          <SheetTitle className="text-[15px] font-semibold">Data quality</SheetTitle>
           <SheetDescription className="num text-[12px]">
             {report?.sourceName ?? "No file loaded"}
           </SheetDescription>
@@ -233,7 +225,7 @@ export function DataQualityDrawer() {
         )}
         <div className="mt-6 flex flex-wrap gap-2 border-t border-border pt-4">
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => {
               regenerate();
               setOpen(false);

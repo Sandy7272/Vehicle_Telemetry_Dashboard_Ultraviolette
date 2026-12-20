@@ -21,8 +21,9 @@ import type { TimeWindow } from "@/lib/telemetry/types";
 
 export const PLOT_LEFT = 48;
 export const PLOT_RIGHT = 14;
-const TOP = 10;
+const TOP = 6;
 const X_AXIS_H = 20;
+const AXIS_TEXT = { fontFamily: "var(--font-mono)", fontSize: 11 } as const;
 
 export interface ChartSeries {
   id: string;
@@ -54,7 +55,7 @@ export interface TimeChartProps {
   /** Values the y-range must include (e.g. a threshold or zero). */
   include?: readonly number[];
   zeroLine?: boolean;
-  /** Tint the area between the line and zero: discharge red above, regen green below. */
+  /** Tint the area between the line and zero in the series colour; regen (below zero) is stronger. */
   signedFill?: boolean;
   thresholds?: readonly ChartThreshold[];
   bands?: readonly ChartBand[];
@@ -216,7 +217,7 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
         )}
       </defs>
 
-      {/* Grid: solid hairlines one shade off the surface. */}
+      {/* Grid: faint solid hairlines; no frame around the plot. */}
       {yTicks.map((v) => (
         <line
           key={`gy${v}`}
@@ -239,7 +240,7 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
           strokeWidth={1}
         />
       ))}
-      <line x1={left} x2={right} y1={bottom} y2={bottom} stroke="var(--border)" strokeWidth={1} />
+      <line x1={left} x2={right} y1={bottom} y2={bottom} stroke="var(--grid)" strokeWidth={1} />
 
       {yTicks.map((v) => (
         <text
@@ -248,8 +249,8 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
           y={g.sy(v)}
           dy="0.32em"
           textAnchor="end"
-          className="fill-muted-foreground"
-          style={{ fontFamily: "var(--font-mono)", fontSize: 10 }}
+          fill="var(--text-dim)"
+          style={AXIS_TEXT}
         >
           {fmtNum(v, yDigits)}
         </text>
@@ -259,10 +260,10 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
           <text
             key={`tx${t}`}
             x={g.sx(t)}
-            y={bottom + 14}
+            y={bottom + 15}
             textAnchor="middle"
-            className="fill-muted-foreground"
-            style={{ fontFamily: "var(--font-mono)", fontSize: 10 }}
+            fill="var(--text-dim)"
+            style={AXIS_TEXT}
           >
             {fmtTime(t)}
           </text>
@@ -275,36 +276,26 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
           const x1 = g.sx(Math.min(b.endS, window.endS));
           if (b.endS < window.startS || b.startS > window.endS) return null;
           const w = Math.max(3, x1 - x0);
+          const bx = x0 - (w - (x1 - x0)) / 2;
           return (
             <g key={b.id}>
+              {/* Event interval: an 8% red tint with a thin marker along the top. */}
               <rect
-                x={x0 - (w - (x1 - x0)) / 2}
+                x={bx}
                 y={TOP}
                 width={w}
                 height={g.plotH}
-                fill="var(--danger)"
-                fillOpacity={b.active ? 0.22 : 0.11}
+                fill="var(--primary)"
+                fillOpacity={b.active ? 0.1 : 0.08}
               />
-              {b.active && (
-                <>
-                  <line
-                    x1={x0}
-                    x2={x0}
-                    y1={TOP}
-                    y2={bottom}
-                    stroke="var(--danger)"
-                    strokeOpacity={0.7}
-                  />
-                  <line
-                    x1={x1}
-                    x2={x1}
-                    y1={TOP}
-                    y2={bottom}
-                    stroke="var(--danger)"
-                    strokeOpacity={0.7}
-                  />
-                </>
-              )}
+              <rect
+                x={bx}
+                y={TOP}
+                width={w}
+                height={b.active ? 3 : 2}
+                fill="var(--primary)"
+                fillOpacity={b.active ? 1 : 0.8}
+              />
             </g>
           );
         })}
@@ -316,7 +307,7 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
             y1={g.sy(0)}
             y2={g.sy(0)}
             stroke="var(--muted-foreground)"
-            strokeOpacity={0.6}
+            strokeOpacity={0.35}
           />
         )}
 
@@ -325,18 +316,8 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
             const d = areaPath(s.points, g, p.gapS);
             return (
               <g key={`fill-${s.id}`}>
-                <path
-                  d={d}
-                  fill="var(--primary)"
-                  fillOpacity={0.2}
-                  clipPath={`url(#${p.clipId}-pos)`}
-                />
-                <path
-                  d={d}
-                  fill="var(--ok)"
-                  fillOpacity={0.24}
-                  clipPath={`url(#${p.clipId}-neg)`}
-                />
+                <path d={d} fill={s.color} fillOpacity={0.1} clipPath={`url(#${p.clipId}-pos)`} />
+                <path d={d} fill={s.color} fillOpacity={0.3} clipPath={`url(#${p.clipId}-neg)`} />
               </g>
             );
           })}
@@ -361,15 +342,16 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
               y1={g.sy(th.value)}
               y2={g.sy(th.value)}
               stroke="var(--warn)"
+              strokeOpacity={0.85}
               strokeWidth={1}
-              strokeDasharray="5 4"
+              strokeDasharray="4 3"
             />
             <text
               x={right - 4}
-              y={g.sy(th.value) - 5}
+              y={g.sy(th.value) - 4}
               textAnchor="end"
               fill="var(--warn)"
-              style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: "0.06em" }}
+              style={{ fontFamily: "var(--font-sans)", fontSize: 10, fontWeight: 500 }}
             >
               {th.label}
             </text>
@@ -381,8 +363,8 @@ const StaticLayer = memo(function StaticLayer(p: StaticProps) {
       {p.markers.filter(inWindow).map((t) => (
         <path
           key={`m${t}`}
-          d={`M${g.sx(t) - 4},${bottom + 5}L${g.sx(t) + 4},${bottom + 5}L${g.sx(t)},${bottom}Z`}
-          fill="var(--danger)"
+          d={`M${g.sx(t) - 3},${bottom + 4}L${g.sx(t) + 3},${bottom + 4}L${g.sx(t)},${bottom}Z`}
+          fill="var(--primary)"
         />
       ))}
     </g>
@@ -490,9 +472,9 @@ export function TimeChart(props: TimeChartProps) {
               width={Math.abs(brush.x1 - brush.x0)}
               height={props.height}
               fill="var(--foreground)"
-              fillOpacity={0.08}
+              fillOpacity={0.06}
               stroke="var(--foreground)"
-              strokeOpacity={0.4}
+              strokeOpacity={0.25}
             />
           )}
 
@@ -501,10 +483,10 @@ export function TimeChart(props: TimeChartProps) {
               <line
                 x1={g.sx(props.cursorT!)}
                 x2={g.sx(props.cursorT!)}
-                y1={TOP - 4}
+                y1={TOP}
                 y2={TOP + props.height}
                 stroke="var(--foreground)"
-                strokeOpacity={0.7}
+                strokeOpacity={0.45}
                 strokeWidth={1}
               />
               {series.map((s) => {
@@ -516,9 +498,9 @@ export function TimeChart(props: TimeChartProps) {
                     key={s.id}
                     cx={g.sx(p.t)}
                     cy={g.sy(p.v)}
-                    r={4}
+                    r={3.5}
                     fill={s.color}
-                    stroke="var(--background)"
+                    stroke="var(--surface)"
                     strokeWidth={2}
                   />
                 );

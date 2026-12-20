@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   DataGate,
   EmptyState,
   PageHeader,
   Panel,
   ReviewChip,
-  SeverityChip,
+  SeverityTag,
 } from "@/components/common/ui-kit";
 import { magnitudeText } from "@/components/overview/event-summary";
 import {
@@ -39,21 +39,21 @@ function Filter(props: {
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-display-caps text-[9px] text-dim">{props.label}</span>
-      <Select value={props.value} onValueChange={props.onChange}>
-        <SelectTrigger className="h-9 w-[190px] rounded-sm" aria-label={props.label}>
+    <Select value={props.value} onValueChange={props.onChange}>
+      <SelectTrigger className="w-auto min-w-[150px] gap-3" aria-label={props.label}>
+        <span className="!flex items-center gap-1.5">
+          <span className="text-dim">{props.label}</span>
           <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {props.options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {props.options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -79,13 +79,12 @@ function EventsPage() {
   const label = (id: string) => rides.find((r) => r.id === id)?.label ?? id;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
-        white="Detected"
-        red="Events"
-        sub={`${events.length} event${events.length === 1 ? "" : "s"} across ${rides.length} ride${rides.length === 1 ? "" : "s"}, from fixed rules. The event_label column in the file is never used for detection.`}
+        title="Events"
+        sub={`${events.length} event${events.length === 1 ? "" : "s"} across ${rides.length} ride${rides.length === 1 ? "" : "s"}, from fixed rules. The file's event_label column is never used for detection.`}
       />
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Filter
           label="Ride"
           value={ride}
@@ -103,12 +102,12 @@ function EventsPage() {
             { value: "all", label: "All rules" },
             ...(Object.keys(RULE_LABELS) as RuleId[]).map((r) => ({
               value: r,
-              label: `${r} · ${RULE_LABELS[r]}`,
+              label: RULE_LABELS[r],
             })),
           ]}
         />
         <Filter
-          label="Review status"
+          label="Review"
           value={status}
           onChange={setStatus}
           options={[
@@ -119,7 +118,7 @@ function EventsPage() {
             })),
           ]}
         />
-        <span className="num ml-auto pb-2 text-[12px] text-muted-foreground">
+        <span className="ml-auto text-[12px] tabular-nums text-dim">
           {rows.length} of {events.length} shown
         </span>
       </div>
@@ -127,7 +126,6 @@ function EventsPage() {
       <Panel bodyClassName="p-0">
         {rows.length === 0 ? (
           <EmptyState
-            className="m-4"
             title="No matching events"
             message={
               events.length === 0
@@ -151,10 +149,7 @@ function EventsPage() {
                     "Review",
                     "",
                   ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-2.5 font-display-caps text-[9px] font-normal text-muted-foreground"
-                    >
+                    <th key={h} className="px-4 py-2 text-[12px] font-medium text-muted-foreground">
                       {h}
                     </th>
                   ))}
@@ -164,36 +159,37 @@ function EventsPage() {
                 {rows.map((e) => (
                   <tr
                     key={e.id}
-                    className="cursor-pointer border-b border-border/60 transition-colors hover:bg-surface-2"
+                    className="cursor-pointer border-b border-grid transition-colors last:border-0 hover:bg-surface-2/60"
                     onClick={() =>
                       void navigate({ to: "/events/$eventId", params: { eventId: e.id } })
                     }
                   >
-                    <td className="px-4 py-2.5 text-foreground">{label(e.rideId)}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="num text-[12px] text-foreground">{e.ruleId}</div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {RULE_LABELS[e.ruleId]}
-                      </div>
+                    <td className="px-4 py-2 text-foreground">{label(e.rideId)}</td>
+                    <td className="px-4 py-2">
+                      <div className="text-foreground">{RULE_LABELS[e.ruleId]}</div>
+                      <div className="num text-[11px] text-dim">{e.ruleId}</div>
                     </td>
-                    <td className="num px-4 py-2.5">{fmtTime(e.onsetS)}</td>
-                    <td className="num px-4 py-2.5">{fmtTime(e.endS)}</td>
-                    <td className="num px-4 py-2.5">{fmtNum(e.durationS, 0)} s</td>
-                    <td className="num px-4 py-2.5">{magnitudeText(e)}</td>
-                    <td className="px-4 py-2.5">
-                      <SeverityChip severity={e.severity} />
+                    <td className="num px-4 py-2 text-muted-foreground">{fmtTime(e.onsetS)}</td>
+                    <td className="num px-4 py-2 text-muted-foreground">{fmtTime(e.endS)}</td>
+                    <td className="px-4 py-2 tabular-nums text-muted-foreground">
+                      {fmtNum(e.durationS, 0)} s
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2 tabular-nums text-foreground">{magnitudeText(e)}</td>
+                    <td className="px-4 py-2">
+                      <SeverityTag severity={e.severity} />
+                    </td>
+                    <td className="px-4 py-2">
                       <ReviewChip status={reviewOf(reviews, e.id).status} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-2 py-2 text-right">
                       <Link
                         to="/events/$eventId"
                         params={{ eventId: e.id }}
                         onClick={(ev) => ev.stopPropagation()}
-                        className="inline-flex items-center gap-1 text-[12px] text-foreground underline decoration-primary underline-offset-4"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded text-dim transition-colors hover:bg-accent hover:text-foreground"
+                        aria-label={`Open ${RULE_LABELS[e.ruleId]} in ${label(e.rideId)} at ${fmtTime(e.onsetS)}`}
                       >
-                        Open <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </td>
                   </tr>

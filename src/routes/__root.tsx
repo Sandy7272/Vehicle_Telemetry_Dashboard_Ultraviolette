@@ -18,19 +18,17 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="num text-7xl text-foreground">404</h1>
-        <h2 className="mt-4 font-display-caps text-[16px] text-foreground">
-          Page not <span className="text-primary">found</span>
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="num text-[12px] text-dim">404</p>
+        <h1 className="mt-2 text-[18px] font-semibold text-foreground">Page not found</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center bg-primary px-4 py-2 font-display-caps text-[11px] text-primary-foreground transition-colors hover:bg-primary-hover"
+            className="inline-flex h-8 items-center justify-center rounded-md bg-surface-2 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            Go to ride overview
           </Link>
         </div>
       </div>
@@ -48,10 +46,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <h1 className="text-[18px] font-semibold text-foreground">This page didn't load</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -60,13 +56,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center bg-primary px-4 py-2 font-display-caps text-[11px] text-primary-foreground transition-colors hover:bg-primary-hover"
+            className="inline-flex h-8 items-center justify-center rounded-md bg-surface-2 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
           >
             Try again
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-8 items-center justify-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
           >
             Go home
           </a>
@@ -90,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Explore recorded electric-motorcycle ride telemetry: synchronized charts, rule-based events, ride comparison, map replay and a grounded AI assistant. Synthetic data demo.",
       },
-      { name: "theme-color", content: "#000000" },
+      { name: "theme-color", content: "#0e0f11" },
       { property: "og:title", content: "Motor Lab · Telemetry Explorer" },
       {
         property: "og:description",
@@ -105,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Michroma&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Michroma&display=swap",
       },
       {
         rel: "stylesheet",

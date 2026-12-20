@@ -2,7 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   AlertTriangle,
   BookOpen,
-  CheckCircle2,
   GitCompareArrows,
   Gauge,
   Keyboard,
@@ -14,6 +13,7 @@ import { BoltGlyph } from "@/components/common/ui-kit";
 import { useAllEvents } from "@/hooks/use-selection";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useReviews } from "@/store/reviews";
 import { useTelemetry } from "@/store/telemetry";
 
 interface NavItem {
@@ -31,6 +31,9 @@ const WORKSPACE: NavItem[] = [
 ];
 const REFERENCE: NavItem[] = [{ to: "/methodology", label: "Methodology", icon: BookOpen }];
 
+const ROW =
+  "relative mx-2 flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors";
+
 function NavLink({
   item,
   onNavigate,
@@ -38,7 +41,7 @@ function NavLink({
 }: {
   item: NavItem;
   onNavigate?: () => void;
-  badge?: number;
+  badge?: { count: number; alert: boolean; label: string };
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active =
@@ -50,20 +53,32 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-10 items-center gap-3 pl-5 pr-3 font-display-caps text-[10px] transition-colors",
+        ROW,
         active
-          ? "bg-surface-2 text-foreground"
+          ? "bg-surface-2 font-medium text-foreground"
           : "text-muted-foreground hover:bg-surface hover:text-foreground",
       )}
     >
       {active && (
-        <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" aria-hidden="true" />
+        <span
+          className="absolute -left-2 top-1.5 bottom-1.5 w-[2px] rounded-r bg-primary"
+          aria-hidden="true"
+        />
       )}
-      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "")} aria-hidden="true" />
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="flex-1 truncate">{item.label}</span>
-      {badge !== undefined && badge > 0 && (
-        <span className="num min-w-5 border border-danger/50 px-1 text-center text-[10px] text-danger">
-          {badge}
+      {badge && badge.count > 0 && (
+        <span
+          className={cn(
+            "num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px]",
+            badge.alert
+              ? "bg-primary text-primary-foreground"
+              : "bg-surface-2 text-muted-foreground",
+          )}
+          title={badge.label}
+        >
+          {badge.count}
+          <span className="sr-only"> ({badge.label})</span>
         </span>
       )}
     </Link>
@@ -80,56 +95,43 @@ function DataSource() {
   const med = meds[Math.floor(meds.length / 2)] ?? 1;
   const hz = 1 / med;
   const warnings = report ? report.warnings.length : 0;
+  const tone = status === "error" ? "bg-danger" : warnings > 0 ? "bg-warn" : "bg-ok";
 
   return (
-    <div className="border-t border-border px-5 py-4">
-      <div className="mb-3 font-display-caps text-[9px] text-dim">Data source</div>
+    <div className="px-4 py-3">
+      <div className="caption mb-1.5">Data source</div>
       {status === "loading" ? (
-        <div className="space-y-2" aria-busy="true">
-          <div className="h-3 w-32 bg-surface-2" />
-          <div className="h-3 w-24 bg-surface-2" />
+        <div className="space-y-1.5" aria-busy="true">
+          <div className="h-3 w-32 rounded bg-surface-2" />
+          <div className="h-3 w-24 rounded bg-surface-2" />
         </div>
       ) : (
-        <div className="space-y-1.5">
+        <>
           <div className="num truncate text-[12px] text-foreground" title={sourceName}>
             {sourceName}
           </div>
           {status === "ready" && (
-            <>
-              <div className="num text-[11px] text-muted-foreground">
-                {rides.length} ride{rides.length === 1 ? "" : "s"} ·{" "}
-                {fmtNum(hz, hz < 10 ? (Number.isInteger(hz) ? 0 : 1) : 0)} Hz
-              </div>
-              <div className="num text-[11px] text-muted-foreground">
-                {(report?.acceptedRows ?? 0).toLocaleString("en-US")} rows
-              </div>
-            </>
+            <div className="mt-0.5 text-[12px] tabular-nums text-dim">
+              {rides.length} ride{rides.length === 1 ? "" : "s"} ·{" "}
+              {fmtNum(hz, hz < 10 ? (Number.isInteger(hz) ? 0 : 1) : 0)} Hz ·{" "}
+              {(report?.acceptedRows ?? 0).toLocaleString("en-US")} rows
+            </div>
           )}
           <button
             type="button"
             onClick={() => setQualityOpen(true)}
-            className={cn(
-              "mt-2 inline-flex items-center gap-1.5 border px-2 py-1 text-[11px] transition-colors",
-              status === "error"
-                ? "border-danger/60 text-danger hover:bg-danger/10"
-                : warnings > 0
-                  ? "border-warn/50 text-warn hover:bg-warn/10"
-                  : "border-ok/40 text-ok hover:bg-ok/10",
-            )}
+            className="-mx-1.5 mt-1.5 flex w-[calc(100%+12px)] items-center gap-2 rounded px-1.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
           >
-            {warnings > 0 || status === "error" ? (
-              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-            )}
+            <span className={cn("h-2 w-2 shrink-0 rounded-full", tone)} aria-hidden="true" />
             {status === "error"
               ? "Load failed"
               : warnings > 0
-                ? `${warnings} warning${warnings === 1 ? "" : "s"}`
-                : "No issues"}
+                ? `${warnings} data warning${warnings === 1 ? "" : "s"}`
+                : "No data issues"}
+            <span className="ml-auto text-dim">View</span>
             <span className="sr-only">: open the data quality report</span>
           </button>
-        </div>
+        </>
       )}
     </div>
   );
@@ -143,44 +145,57 @@ export function SidebarContent({
   onShortcuts: () => void;
 }) {
   const events = useAllEvents();
+  const reviews = useReviews((s) => s.reviews);
+  const openCritical = events.filter(
+    (e) => e.severity === "critical" && (reviews[e.id]?.status ?? "unreviewed") === "unreviewed",
+  ).length;
   return (
     <div className="flex h-full flex-col bg-background">
-      <Link
-        to="/"
-        onClick={onNavigate}
-        className="flex items-center gap-2.5 border-b border-border px-5 py-5"
-      >
-        <BoltGlyph className="h-5 w-5" />
-        <div>
-          <div className="font-display-caps text-[14px] leading-none text-foreground">
-            Motor Lab
-          </div>
-          <div className="mt-1.5 font-display-caps text-[8px] text-dim">Telemetry explorer</div>
-        </div>
+      <Link to="/" onClick={onNavigate} className="flex h-12 shrink-0 items-center gap-2 px-4">
+        <BoltGlyph className="h-4 w-4" />
+        <span className="font-wordmark text-[12px] leading-none text-foreground">Motor Lab</span>
       </Link>
-      <nav aria-label="Workspace" className="flex-1 overflow-y-auto py-4">
-        <div className="mb-2 px-5 font-display-caps text-[9px] text-dim">Workspace</div>
-        {WORKSPACE.map((item) => (
-          <NavLink
-            key={item.to}
-            item={item}
-            {...(onNavigate ? { onNavigate } : {})}
-            {...(item.to === "/events" ? { badge: events.length } : {})}
-          />
-        ))}
-        <div className="mb-2 mt-6 px-5 font-display-caps text-[9px] text-dim">Reference</div>
-        {REFERENCE.map((item) => (
-          <NavLink key={item.to} item={item} {...(onNavigate ? { onNavigate } : {})} />
-        ))}
-        <button
-          type="button"
-          onClick={onShortcuts}
-          className="flex h-10 w-full items-center gap-3 pl-5 pr-3 font-display-caps text-[10px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
-        >
-          <Keyboard className="h-4 w-4" aria-hidden="true" />
-          Shortcuts
-          <kbd className="num ml-auto border border-border px-1 text-[10px] text-dim">?</kbd>
-        </button>
+      <nav aria-label="Workspace" className="flex-1 overflow-y-auto pb-4 pt-2">
+        <div className="caption mb-1 px-4">Workspace</div>
+        <div className="space-y-px">
+          {WORKSPACE.map((item) => (
+            <NavLink
+              key={item.to}
+              item={item}
+              {...(onNavigate ? { onNavigate } : {})}
+              {...(item.to === "/events"
+                ? {
+                    badge: {
+                      count: events.length,
+                      alert: openCritical > 0,
+                      label:
+                        openCritical > 0
+                          ? `${openCritical} unreviewed critical`
+                          : `${events.length} detected`,
+                    },
+                  }
+                : {})}
+            />
+          ))}
+        </div>
+        <div className="caption mb-1 mt-5 px-4">Reference</div>
+        <div className="space-y-px">
+          {REFERENCE.map((item) => (
+            <NavLink key={item.to} item={item} {...(onNavigate ? { onNavigate } : {})} />
+          ))}
+          <button
+            type="button"
+            onClick={onShortcuts}
+            className={cn(
+              ROW,
+              "w-[calc(100%-16px)] text-muted-foreground hover:bg-surface hover:text-foreground",
+            )}
+          >
+            <Keyboard className="h-4 w-4" aria-hidden="true" />
+            <span className="flex-1 text-left">Shortcuts</span>
+            <kbd className="num rounded bg-surface-2 px-1.5 text-[11px] text-dim">?</kbd>
+          </button>
+        </div>
       </nav>
       <DataSource />
     </div>

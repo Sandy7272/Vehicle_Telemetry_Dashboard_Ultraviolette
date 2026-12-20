@@ -5,6 +5,8 @@ export interface SignalDef {
   /** Column name in the CSV contract (power is derived). */
   column: string;
   label: string;
+  /** Short label for compact controls. */
+  short: string;
   unit: string;
   digits: number;
   /** CSS colour token. */
@@ -16,6 +18,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "speedKmh",
     column: "speed_kmh",
     label: "Speed",
+    short: "Speed",
     unit: "km/h",
     digits: 1,
     color: "var(--series-speed)",
@@ -24,6 +27,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "motorRpm",
     column: "motor_rpm",
     label: "Motor RPM",
+    short: "RPM",
     unit: "rpm",
     digits: 0,
     color: "var(--series-rpm)",
@@ -32,6 +36,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "batteryTempC",
     column: "battery_temp_c",
     label: "Battery temperature",
+    short: "Temp",
     unit: "°C",
     digits: 1,
     color: "var(--series-temp)",
@@ -40,6 +45,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "powerKw",
     column: "power_kw",
     label: "Battery power",
+    short: "Power",
     unit: "kW",
     digits: 2,
     color: "var(--series-power)",
@@ -48,6 +54,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "socPct",
     column: "soc_pct",
     label: "State of charge",
+    short: "SOC",
     unit: "%",
     digits: 1,
     color: "var(--series-soc)",
@@ -56,6 +63,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "voltageV",
     column: "battery_voltage_v",
     label: "Battery voltage",
+    short: "Voltage",
     unit: "V",
     digits: 1,
     color: "var(--muted-foreground)",
@@ -64,6 +72,7 @@ export const SIGNALS: Record<SignalKey, SignalDef> = {
     key: "currentA",
     column: "battery_current_a",
     label: "Battery current",
+    short: "Current",
     unit: "A",
     digits: 1,
     color: "var(--muted-foreground)",

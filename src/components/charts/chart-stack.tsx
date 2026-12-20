@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { SIGNALS } from "@/config/signals";
 import { THRESHOLDS } from "@/config/thresholds";
-import { LineKey, Unit } from "@/components/common/ui-kit";
+import { LineKey } from "@/components/common/ui-kit";
+import { cn } from "@/lib/utils";
 import {
   TimeChart,
   cursorLeftCss,
@@ -46,7 +47,7 @@ export function ChartStack(props: {
   const temp = useMemo(
     () => ({
       include: [THRESHOLDS.tempHighC],
-      thresholds: [{ value: THRESHOLDS.tempHighC, label: `DEMO LIMIT ${THRESHOLDS.tempHighC} °C` }],
+      thresholds: [{ value: THRESHOLDS.tempHighC, label: `Demo limit ${THRESHOLDS.tempHighC} °C` }],
     }),
     [],
   );
@@ -62,14 +63,16 @@ export function ChartStack(props: {
       {signals.map((k, i) => {
         const d = SIGNALS[k];
         return (
-          <div key={k} className={i > 0 ? "mt-2" : ""}>
-            <div className="flex items-center gap-2 pl-12">
-              <span className="font-display-caps text-[9px] text-muted-foreground">
-                {d.label} <Unit>{d.unit}</Unit>
-              </span>
+          <div key={k} className={cn(i > 0 && "border-t border-grid")}>
+            <div className="flex h-5 items-center gap-2 pl-10 pr-2 pt-1 text-[12px]">
+              <span className="font-medium text-foreground">{d.label}</span>
+              <span className="text-dim">· {d.unit}</span>
               {k === "powerKw" && (
-                <span className="text-[10px] text-dim">+ discharge · − regen</span>
+                <span className="text-[11px] text-dim">(+ discharge, − regen)</span>
               )}
+              <span className="num ml-auto text-foreground">
+                {s ? fmtNum(s[k], d.digits) : <span className="text-dim">—</span>}
+              </span>
             </div>
             <TimeChart
               series={series[k]}
@@ -92,22 +95,20 @@ export function ChartStack(props: {
       })}
       {s && (
         <div
-          className="pointer-events-none absolute top-6 z-10 w-[230px] border border-border bg-background/95 px-3 py-2"
+          className="pointer-events-none absolute top-7 z-10 w-[220px] rounded-md border border-border bg-surface-2/95 px-3 py-2 shadow-xl backdrop-blur-sm"
           style={{
             left: cursorLeftCss(s.t, window),
             transform: f > 0.6 ? "translateX(calc(-100% - 14px))" : "translateX(14px)",
           }}
         >
-          <div className="num border-b border-border pb-1 text-[12px] text-foreground">
-            {fmtTime(s.t)}
-          </div>
+          <div className="num pb-1 text-[12px] text-foreground">{fmtTime(s.t)}</div>
           {signals.map((k) => (
-            <div key={k} className="mt-1 flex items-center gap-2 text-[11px]">
+            <div key={k} className="mt-0.5 flex items-center gap-2 text-[12px]">
               <LineKey color={SIGNALS[k].color} />
               <span className="flex-1 truncate text-muted-foreground">{SIGNALS[k].label}</span>
-              <span className="num text-[12px] text-foreground">
-                {fmtNum(s[k], SIGNALS[k].digits)}{" "}
-                <span className="text-muted-foreground">{SIGNALS[k].unit}</span>
+              <span className="text-foreground">
+                <span className="num">{fmtNum(s[k], SIGNALS[k].digits)}</span>{" "}
+                <span className="text-[11px] text-dim">{SIGNALS[k].unit}</span>
               </span>
             </div>
           ))}

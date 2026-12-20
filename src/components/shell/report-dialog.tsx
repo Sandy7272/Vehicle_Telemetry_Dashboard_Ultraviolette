@@ -77,40 +77,36 @@ export function ReportDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="report-dialog max-h-[92vh] max-w-3xl overflow-y-auto rounded-sm border-border bg-background">
+      <DialogContent className="report-dialog max-h-[92vh] max-w-3xl overflow-y-auto">
         <DialogHeader className="print:hidden">
-          <DialogTitle className="font-display-caps text-[16px] font-normal">
-            Export <span className="text-primary">report</span>
-          </DialogTitle>
+          <DialogTitle className="text-[15px] font-semibold">Export report</DialogTitle>
           <DialogDescription>
             A summary of the selected ride and time window. "Download PDF" opens the print dialog
             with a white, print-styled version; choose "Save as PDF".
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <Button variant="outline" onClick={copy} disabled={!data}>
-            <Copy /> Copy as Markdown
+          <Button variant="secondary" onClick={print} disabled={!data}>
+            <Printer /> Download PDF
           </Button>
-          <Button variant="outline" onClick={downloadMd} disabled={!data}>
+          <Button variant="secondary" onClick={downloadMd} disabled={!data}>
             <FileDown /> Download .md
           </Button>
-          <Button onClick={print} disabled={!data}>
-            <Printer /> Download PDF
+          <Button variant="ghost" onClick={copy} disabled={!data}>
+            <Copy /> Copy as Markdown
           </Button>
         </div>
 
         {data && (
-          <article className="report-print border border-border bg-surface p-6">
+          <article className="report-print rounded-md bg-background p-6">
             <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div>
-                <div className="font-display-caps text-[9px] text-muted-foreground">
-                  Motor Lab · Telemetry explorer
-                </div>
-                <h2 className="mt-2 font-display-caps text-[18px] text-foreground">{data.title}</h2>
+                <div className="text-[12px] text-dim">Motor Lab · Telemetry explorer</div>
+                <h2 className="mt-1 text-[18px] font-semibold text-foreground">{data.title}</h2>
               </div>
-              <div className="border border-primary px-2 py-1 font-display-caps text-[8px] text-primary">
-                Synthetic data demo
-              </div>
+              <span className="inline-flex h-5 items-center rounded bg-surface-2 px-1.5 text-[11px] font-medium text-muted-foreground">
+                Synthetic demo data
+              </span>
             </div>
             <div className="mt-4">
               <Row label="Ride" value={data.ride} />
@@ -120,18 +116,18 @@ export function ReportDialog() {
               <Row label="Generated" value={data.generatedAt} />
             </div>
 
-            <h3 className="mt-6 font-display-caps text-[11px] text-foreground">Data quality</h3>
+            <h3 className="mt-6 text-[13px] font-semibold text-foreground">Data quality</h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-muted-foreground">
               {data.qualityNotes.map((n) => (
                 <li key={n}>{n}</li>
               ))}
             </ul>
 
-            <h3 className="mt-6 font-display-caps text-[11px] text-foreground">Key metrics</h3>
+            <h3 className="mt-6 text-[13px] font-semibold text-foreground">Key metrics</h3>
             <table className="mt-2 w-full text-[13px]">
               <tbody>
                 {data.metrics.map((m) => (
-                  <tr key={m.label} className="border-b border-border/70">
+                  <tr key={m.label} className="border-b border-grid">
                     <td className="py-1.5 text-muted-foreground">{m.label}</td>
                     <td className="num py-1.5 text-right text-foreground">{m.value}</td>
                   </tr>
@@ -139,7 +135,7 @@ export function ReportDialog() {
               </tbody>
             </table>
 
-            <h3 className="mt-6 font-display-caps text-[11px] text-foreground">Detected events</h3>
+            <h3 className="mt-6 text-[13px] font-semibold text-foreground">Detected events</h3>
             {data.events.length === 0 ? (
               <p className="mt-2 text-[13px] text-muted-foreground">
                 No events detected in this window.
@@ -148,22 +144,19 @@ export function ReportDialog() {
               <table className="mt-2 w-full text-[12px]">
                 <thead>
                   <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="py-1.5 font-normal">Event</th>
-                    <th className="py-1.5 font-normal">Onset</th>
-                    <th className="py-1.5 font-normal">Duration</th>
-                    <th className="py-1.5 font-normal">Peak</th>
-                    <th className="py-1.5 font-normal">Review</th>
+                    <th className="py-1.5 font-medium">Event</th>
+                    <th className="py-1.5 font-medium">Onset</th>
+                    <th className="py-1.5 font-medium">Duration</th>
+                    <th className="py-1.5 font-medium">Peak</th>
+                    <th className="py-1.5 font-medium">Review</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.events.map((e) => (
-                    <tr
-                      key={`${e.rule}-${e.onset}`}
-                      className="border-b border-border/70 align-top"
-                    >
+                    <tr key={`${e.rule}-${e.onset}`} className="border-b border-grid align-top">
                       <td className="py-1.5">
                         <div className="text-foreground">{e.type}</div>
-                        <div className="num text-[10px] text-muted-foreground">{e.rule}</div>
+                        <div className="num text-[11px] text-dim">{e.rule}</div>
                         {e.note && (
                           <div className="mt-1 text-[11px] text-muted-foreground">
                             Note: {e.note}
@@ -180,13 +173,13 @@ export function ReportDialog() {
               </table>
             )}
 
-            <h3 className="mt-6 font-display-caps text-[11px] text-foreground">Methodology</h3>
+            <h3 className="mt-6 text-[13px] font-semibold text-foreground">Methodology</h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-muted-foreground">
               {data.methodology.map((m) => (
                 <li key={m}>{m}</li>
               ))}
             </ul>
-            <p className="mt-6 border-t border-border pt-3 text-[11px] text-muted-foreground">
+            <p className="mt-6 border-t border-border pt-3 text-[12px] text-dim">
               {data.disclaimer}
             </p>
           </article>

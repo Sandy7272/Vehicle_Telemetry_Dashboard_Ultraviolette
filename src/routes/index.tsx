@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DataGate, EmptyState, PageHeader } from "@/components/common/ui-kit";
 import { EventSummary } from "@/components/overview/event-summary";
 import { KpiRow } from "@/components/overview/kpi-row";
-import { LiveControls, SavedViewsMenu } from "@/components/overview/live-and-views";
 import { Timeline } from "@/components/overview/timeline";
 import { useRideMetrics, useSelection } from "@/hooks/use-selection";
 import { fmtNum } from "@/lib/format";
@@ -31,29 +30,20 @@ function Overview() {
     return <EmptyState title="No ride selected" message="Pick a ride in the top bar." />;
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
-        white="Ride"
-        red="Overview"
-        sub={
-          <span className="num">
-            {ride.label}
-            {ride.scenario ? ` · ${ride.scenario}` : ""} ·{" "}
-            {ride.samples.length.toLocaleString("en-US")} samples · median step{" "}
-            {fmtNum(ride.medianDtS, 1)} s{isZoomed ? " · zoomed" : ""}
-          </span>
-        }
+        title="Ride overview"
         actions={
-          <>
-            <LiveControls />
-            <SavedViewsMenu />
-          </>
+          <span className="text-[12px] tabular-nums text-dim">
+            {ride.samples.length.toLocaleString("en-US")} samples · {fmtNum(ride.medianDtS, 1)} s
+            median step{isZoomed ? " · zoomed" : ""}
+          </span>
         }
       />
       <KpiRow metrics={metrics} events={events} window={window} />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Timeline ride={ride} full={full} window={window} isZoomed={isZoomed} events={events} />
-        <div className={isLive ? "" : "xl:sticky xl:top-[92px]"}>
+        <div className={isLive ? "" : "xl:sticky xl:top-16"}>
           <EventSummary events={events} full={full} />
         </div>
       </div>

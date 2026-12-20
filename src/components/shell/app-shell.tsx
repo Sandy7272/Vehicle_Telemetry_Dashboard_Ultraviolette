@@ -136,16 +136,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     <TooltipProvider delayDuration={200}>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface-2 focus:px-3 focus:py-2 focus:text-foreground"
       >
         Skip to content
       </a>
       <div className="flex min-h-screen bg-background text-foreground">
-        <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 border-r border-border lg:block">
+        <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 border-r border-border lg:block">
           <SidebarContent onShortcuts={() => setHelpOpen(true)} />
         </aside>
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
-          <SheetContent side="left" className="w-[260px] border-border bg-background p-0">
+          <SheetContent side="left" className="w-[240px] border-border bg-background p-0">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <SidebarContent
               onNavigate={() => setNavOpen(false)}
@@ -158,27 +158,29 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Sheet>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onMenu={() => setNavOpen(true)} />
-          <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-6 xl:px-8">
+          <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
             {children}
           </main>
+          <footer className="px-4 pb-4 text-[12px] text-dim md:px-6">
+            Synthetic demo data. Not an official product of any manufacturer; thresholds are
+            fictional.
+          </footer>
         </div>
       </div>
       <DataQualityDrawer />
       <UploadDialog />
       <ReportDialog />
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
-        <DialogContent className="max-w-md rounded-sm border-border bg-background">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display-caps text-[16px] font-normal">
-              Keyboard <span className="text-primary">shortcuts</span>
-            </DialogTitle>
+            <DialogTitle className="text-[15px] font-semibold">Keyboard shortcuts</DialogTitle>
             <DialogDescription>Shortcuts are ignored while you type in a field.</DialogDescription>
           </DialogHeader>
-          <dl className="divide-y divide-border">
+          <dl>
             {SHORTCUTS.map(([k, v]) => (
-              <div key={k} className="flex items-center justify-between gap-4 py-2 text-[13px]">
+              <div key={k} className="flex items-center justify-between gap-4 py-1.5 text-[13px]">
                 <dt>
-                  <kbd className="num border border-border bg-surface-2 px-1.5 py-0.5 text-[11px]">
+                  <kbd className="num rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-foreground">
                     {k}
                   </kbd>
                 </dt>

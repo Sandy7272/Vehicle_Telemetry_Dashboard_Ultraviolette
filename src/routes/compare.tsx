@@ -4,7 +4,15 @@ import { ArrowRight, ArrowRightLeft } from "lucide-react";
 import { SIGNALS } from "@/config/signals";
 import { THRESHOLDS } from "@/config/thresholds";
 import { TimeChart, cursorLeftCss, type ChartSeries } from "@/components/charts/time-chart";
-import { DataGate, EmptyState, LineKey, PageHeader, Panel, Unit } from "@/components/common/ui-kit";
+import {
+  DataGate,
+  EmptyState,
+  LineKey,
+  PageHeader,
+  Panel,
+  Segmented,
+  Tag,
+} from "@/components/common/ui-kit";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -37,7 +45,8 @@ export const Route = createFileRoute("/compare")({
   ),
 });
 
-const COLOR_A = "var(--foreground)";
+/** Ride A is the neutral reference; ride B is the selected ride, in red. */
+const COLOR_A = "var(--series-a)";
 const COLOR_B = "var(--primary)";
 
 function RidePicker(props: {
@@ -48,29 +57,27 @@ function RidePicker(props: {
   rides: Ride[];
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="flex items-center gap-2 font-display-caps text-[9px] text-dim">
-        <span
-          className="inline-block h-2.5 w-2.5"
-          style={{ background: props.color }}
-          aria-hidden="true"
-        />
-        {props.label}
-      </span>
-      <Select value={props.value} onValueChange={props.onChange}>
-        <SelectTrigger className="h-9 w-[220px] rounded-sm" aria-label={props.label}>
+    <Select value={props.value} onValueChange={props.onChange}>
+      <SelectTrigger className="w-[230px]" aria-label={props.label}>
+        <span className="!flex min-w-0 items-center gap-2">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ background: props.color }}
+            aria-hidden="true"
+          />
+          <span className="text-dim">{props.label}</span>
           <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {props.rides.map((r) => (
-            <SelectItem key={r.id} value={r.id}>
-              {r.label}
-              {r.scenario ? <span className="text-muted-foreground"> · {r.scenario}</span> : null}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {props.rides.map((r) => (
+          <SelectItem key={r.id} value={r.id}>
+            {r.label}
+            {r.scenario ? <span className="text-muted-foreground"> · {r.scenario}</span> : null}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -87,18 +94,18 @@ function ComparePage() {
   const b = rides.find((r) => r.id === bId) ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
-        white="Compare"
-        red="Rides"
-        sub="Ride metrics side by side, signals overlaid on elapsed time. Deltas are computed from unrounded values."
+        title="Compare rides"
+        sub="Metrics side by side and signals overlaid on elapsed time. Deltas use unrounded values."
       />
-      <div className="flex flex-wrap items-end gap-3">
-        <RidePicker label="Ride A" color={COLOR_A} value={aId} onChange={setA} rides={rides} />
+      <div className="flex flex-wrap items-center gap-2">
+        <RidePicker label="A" color={COLOR_A} value={aId} onChange={setA} rides={rides} />
         <Button
           variant="ghost"
           size="icon"
           aria-label="Swap rides"
+          title="Swap A and B"
           onClick={() => {
             setA(bId);
             setB(aId);
@@ -106,7 +113,7 @@ function ComparePage() {
         >
           <ArrowRightLeft />
         </Button>
-        <RidePicker label="Ride B" color={COLOR_B} value={bId} onChange={setB} rides={rides} />
+        <RidePicker label="B" color={COLOR_B} value={bId} onChange={setB} rides={rides} />
       </div>
       {rides.length < 2 ? (
         <EmptyState
@@ -160,27 +167,23 @@ function Comparison({
   return (
     <div className="space-y-4">
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Panel title="Side-by-side metrics" bodyClassName="p-0">
+        <Panel title="Metrics" bodyClassName="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-[13px]">
               <thead>
-                <tr className="border-b border-border text-left">
-                  <th className="px-4 py-2.5 font-display-caps text-[9px] font-normal text-muted-foreground">
-                    Metric
-                  </th>
-                  <th className="px-4 py-2.5 text-right font-display-caps text-[9px] font-normal text-muted-foreground">
+                <tr className="border-y border-border text-left text-[12px] text-muted-foreground">
+                  <th className="px-4 py-2 font-medium">Metric</th>
+                  <th className="px-4 py-2 text-right font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <LineKey color={COLOR_A} /> {a.label}
                     </span>
                   </th>
-                  <th className="px-4 py-2.5 text-right font-display-caps text-[9px] font-normal text-muted-foreground">
+                  <th className="px-4 py-2 text-right font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <LineKey color={COLOR_B} /> {b.label}
                     </span>
                   </th>
-                  <th className="px-4 py-2.5 text-right font-display-caps text-[9px] font-normal text-muted-foreground">
-                    B minus A
-                  </th>
+                  <th className="px-4 py-2 text-right font-medium">B − A</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,28 +192,24 @@ function Comparison({
                   return (
                     <tr
                       key={r.key}
-                      className={cn("border-b border-border/60", top && "bg-primary/[0.07]")}
+                      className={cn("border-b border-grid last:border-0", top && "bg-surface-2")}
                     >
-                      <td className="relative px-4 py-2.5 text-foreground">
-                        {top && (
-                          <span
-                            className="absolute inset-y-0 left-0 w-[3px] bg-primary"
-                            aria-hidden="true"
-                          />
-                        )}
+                      <td className="px-4 py-2 text-foreground">
                         {r.label}
                         {top && (
-                          <span className="ml-2 font-display-caps text-[8px] text-primary">
-                            Largest difference
-                          </span>
+                          <Tag className="ml-2 bg-accent text-foreground">Largest difference</Tag>
                         )}
                       </td>
-                      <td className="num px-4 py-2.5 text-right">{fmtMetric(r.def, r.a)}</td>
-                      <td className="num px-4 py-2.5 text-right">{fmtMetric(r.def, r.b)}</td>
+                      <td className="num px-4 py-2 text-right text-muted-foreground">
+                        {fmtMetric(r.def, r.a)}
+                      </td>
+                      <td className="num px-4 py-2 text-right text-muted-foreground">
+                        {fmtMetric(r.def, r.b)}
+                      </td>
                       <td
                         className={cn(
-                          "num px-4 py-2.5 text-right",
-                          top ? "text-primary" : "text-foreground",
+                          "num px-4 py-2 text-right text-foreground",
+                          top && "font-semibold",
                         )}
                       >
                         {fmtMetricDelta(r.def, r.delta)}
@@ -221,21 +220,21 @@ function Comparison({
               </tbody>
             </table>
           </div>
-          <p className="px-4 py-2 text-[11px] text-dim">
-            "Largest difference" = the biggest change relative to the larger of the two values. Mean
+          <p className="border-t border-grid px-4 py-2 text-[12px] text-dim">
+            Largest difference: the biggest change relative to the larger of the two values. Mean
             speed is distance ÷ integrated time.
           </p>
         </Panel>
 
-        <Panel title="Notable differences" active>
+        <Panel title="Notable differences">
           {insights.length === 0 ? (
             <p className="text-[13px] text-muted-foreground">
               No differences above display precision.
             </p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-grid">
               {insights.map((ins) => (
-                <li key={ins.text} className="border-l-2 border-border pl-3">
+                <li key={ins.text} className="py-2.5 first:pt-0">
                   <p className="text-[13px] text-foreground">{ins.text}</p>
                   <button
                     type="button"
@@ -243,17 +242,19 @@ function Comparison({
                       applyView({ rideId: ins.rideId, window: ins.window, hidden: [] });
                       void navigate({ to: "/" });
                     }}
-                    className="num mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground underline decoration-primary underline-offset-4 hover:text-foreground"
+                    className="mt-1 inline-flex items-center gap-1 rounded text-[12px] text-dim transition-colors hover:text-foreground"
                   >
-                    Open {a.id === ins.rideId ? a.label : b.label} · {fmtTime(ins.window.startS)}–
-                    {fmtTime(ins.window.endS)}
+                    Open {a.id === ins.rideId ? a.label : b.label} ·{" "}
+                    <span className="num">
+                      {fmtTime(ins.window.startS)}–{fmtTime(ins.window.endS)}
+                    </span>
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+          <p className="mt-3 text-[12px] text-dim">
             Differences between two rides do not establish causes.
           </p>
         </Panel>
@@ -264,6 +265,8 @@ function Comparison({
 }
 
 const EXTRA: SignalKey[] = ["powerKw", "socPct"];
+
+const fmtOrDash = (v: number | null, digits: number) => (v === null ? "—" : fmtNum(v, digits));
 
 function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
   const [extra, setExtra] = useState<SignalKey[]>([]);
@@ -306,7 +309,7 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
   const tempOpts = useMemo(
     () => ({
       include: [THRESHOLDS.tempHighC],
-      thresholds: [{ value: THRESHOLDS.tempHighC, label: `DEMO LIMIT ${THRESHOLDS.tempHighC} °C` }],
+      thresholds: [{ value: THRESHOLDS.tempHighC, label: `Demo limit ${THRESHOLDS.tempHighC} °C` }],
     }),
     [],
   );
@@ -323,37 +326,29 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
 
   return (
     <Panel
-      title="Overlaid signals · aligned by elapsed time"
-      bodyClassName="px-2 py-3"
+      title={
+        <div className="flex items-center gap-3">
+          <h2 className="text-[13px] font-semibold text-foreground">Overlaid signals</h2>
+          <span className="text-[12px] text-dim">aligned by elapsed time</span>
+        </div>
+      }
+      bodyClassName="px-0 pb-2"
       actions={
         <>
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-foreground">
+          <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
             <LineKey color={COLOR_A} /> {a.label}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-foreground">
+          <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
             <LineKey color={COLOR_B} /> {b.label}
           </span>
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          {EXTRA.map((k) => {
-            const on = extra.includes(k);
-            return (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setExtra(on ? extra.filter((x) => x !== k) : [...extra, k])}
-                className={cn(
-                  "h-7 border px-2 text-[11px] transition-colors",
-                  on
-                    ? "border-foreground text-foreground"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {on ? "− " : "+ "}
-                {SIGNALS[k].label}
-              </button>
-            );
-          })}
+          <Segmented
+            ariaLabel="Extra signals"
+            options={EXTRA.map((k) => ({ value: k, label: `+ ${SIGNALS[k].short}` }))}
+            values={extra}
+            onToggle={(k) =>
+              setExtra(extra.includes(k) ? extra.filter((x) => x !== k) : [...extra, k])
+            }
+          />
         </>
       }
     >
@@ -361,14 +356,20 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
         {signals.map((k, i) => {
           const d = SIGNALS[k];
           return (
-            <div key={k} className={i > 0 ? "mt-2" : ""}>
-              <div className="pl-12 font-display-caps text-[9px] text-muted-foreground">
-                {d.label} <Unit>{d.unit}</Unit>
+            <div key={k} className={cn("px-2", i > 0 && "border-t border-grid")}>
+              <div className="flex h-5 items-center gap-2 pl-10 pr-2 pt-1 text-[12px]">
+                <span className="font-medium text-foreground">{d.label}</span>
+                <span className="text-dim">· {d.unit}</span>
+                {cursorT !== null && (
+                  <span className="num ml-auto text-[12px] text-muted-foreground">
+                    A {fmtOrDash(valueAt(a, k), d.digits)} · B {fmtOrDash(valueAt(b, k), d.digits)}
+                  </span>
+                )}
               </div>
               <TimeChart
                 series={series[k]}
                 window={window}
-                height={120}
+                height={112}
                 digits={d.digits}
                 ariaLabel={`${d.label} of ${a.label} and ${b.label}, overlaid on elapsed time`}
                 xAxis={i === signals.length - 1}
@@ -382,16 +383,14 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
         })}
         {cursorT !== null && (
           <div
-            className="pointer-events-none absolute top-6 z-10 w-[240px] border border-border bg-background/95 px-3 py-2"
+            className="pointer-events-none absolute top-7 z-10 w-[240px] rounded-md border border-border bg-surface-2/95 px-3 py-2 shadow-xl backdrop-blur-sm"
             style={{
               left: cursorLeftCss(cursorT, window),
               transform: f > 0.6 ? "translateX(calc(-100% - 14px))" : "translateX(14px)",
             }}
           >
-            <div className="num border-b border-border pb-1 text-[12px] text-foreground">
-              {fmtTime(cursorT)}
-            </div>
-            <table className="mt-1 w-full text-[11px]">
+            <div className="num pb-1 text-[12px] text-foreground">{fmtTime(cursorT)}</div>
+            <table className="w-full text-[12px]">
               <thead>
                 <tr className="text-muted-foreground">
                   <th className="text-left font-normal" />
@@ -414,7 +413,7 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
                   return (
                     <tr key={k}>
                       <td className="pr-2 font-sans text-muted-foreground">
-                        {SIGNALS[k].label} ({SIGNALS[k].unit})
+                        {SIGNALS[k].short} <span className="text-dim">{SIGNALS[k].unit}</span>
                       </td>
                       <td className="text-right text-[12px] text-foreground">
                         {va === null ? "—" : fmtNum(va, SIGNALS[k].digits)}

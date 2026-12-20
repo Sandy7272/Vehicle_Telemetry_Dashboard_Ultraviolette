@@ -67,12 +67,21 @@ function OsmAttribution() {
   return null;
 }
 
-const pin = (text: string, event = false) =>
+const pin = (text: string) =>
   L.divIcon({
     className: "",
-    html: `<div class="ml-pin${event ? " ml-pin-event" : ""}">${text}</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
+    html: `<div class="ml-pin">${text}</div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
+
+/** Event onset: a 12px severity dot (critical red, warning amber, info grey). */
+const eventPin = (severity: DetectedEvent["severity"]) =>
+  L.divIcon({
+    className: "",
+    html: `<div class="ml-pin-event${severity === "critical" ? "" : ` ml-pin-${severity}`}"></div>`,
+    iconSize: [12, 12],
+    iconAnchor: [6, 6],
   });
 
 function positioned(ride: Ride) {
@@ -242,7 +251,7 @@ export default function RouteMap(props: {
           <Marker
             key={e.id}
             position={[s.lat, s.lon]}
-            icon={pin("!", true)}
+            icon={eventPin(e.severity)}
             interactive={false}
             title={`${e.ruleId} at ${fmtTime(e.onsetS)}`}
           />
@@ -251,7 +260,7 @@ export default function RouteMap(props: {
           <CircleMarker
             center={[marker.lat, marker.lon]}
             radius={7}
-            pathOptions={{ color: "#000", weight: 2, fillColor: "#F5F5F5", fillOpacity: 1 }}
+            pathOptions={{ color: "#0e0f11", weight: 2, fillColor: "#e6e8eb", fillOpacity: 1 }}
             interactive={false}
           >
             {props.showTooltip && (
@@ -259,7 +268,7 @@ export default function RouteMap(props: {
                 permanent
                 direction="top"
                 offset={[0, -10]}
-                className="!rounded-none !border-border !bg-background !text-foreground"
+                className="!rounded-md !border-border !bg-surface-2 !px-2 !py-1 !text-foreground !shadow-lg"
               >
                 <span className="num text-[11px]">
                   {fmtTime(marker.t)} · {fmtNum(marker.speedKmh, 1)} km/h ·{" "}
@@ -276,9 +285,10 @@ export default function RouteMap(props: {
           onPick={props.onPick}
         />
       </MapContainer>
-      <div className="pointer-events-none absolute left-3 top-3 z-[400] flex flex-col gap-2">
+      <div className="pointer-events-none absolute left-14 top-3 z-[400] flex flex-col gap-2">
         {tilesFailed && (
-          <span className="border border-warn/50 bg-background/90 px-2 py-1 text-[11px] text-warn">
+          <span className="inline-flex items-center gap-1.5 rounded bg-surface-2/95 px-2 py-1 text-[11px] text-muted-foreground">
+            <span className="h-2 w-2 rounded-full bg-warn" aria-hidden="true" />
             Map tiles unavailable: schematic basemap
           </span>
         )}
@@ -286,7 +296,7 @@ export default function RouteMap(props: {
       <button
         type="button"
         onClick={() => setFitKey((k) => k + 1)}
-        className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 border border-border bg-background/90 px-2.5 py-1.5 font-display-caps text-[9px] text-foreground hover:border-foreground"
+        className="absolute right-3 top-3 z-[400] inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-2/95 px-2.5 text-[12px] font-medium text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
       >
         <Maximize2 className="h-3 w-3" aria-hidden="true" /> Fit route
       </button>

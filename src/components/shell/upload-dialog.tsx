@@ -95,18 +95,16 @@ export function UploadDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-sm border-border bg-background">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display-caps text-[16px] font-normal">
-            Upload <span className="text-primary">CSV</span>
-          </DialogTitle>
+          <DialogTitle className="text-[15px] font-semibold">Upload CSV</DialogTitle>
           <DialogDescription>
             Rows are validated before anything replaces the loaded data. Required columns:{" "}
-            <span className="num text-[11px] text-foreground">
+            <span className="num text-[11px] text-muted-foreground">
               {CSV_HEADER.filter((c) => c !== "event_label" && c !== "gps_valid").join(", ")}
             </span>
             . Optional:{" "}
-            <span className="num text-[11px] text-foreground">event_label, gps_valid</span>.
+            <span className="num text-[11px] text-muted-foreground">event_label, gps_valid</span>.
           </DialogDescription>
         </DialogHeader>
 
@@ -119,21 +117,21 @@ export function UploadDialog() {
             onDragLeave={() => setDrag(false)}
             onDrop={onDrop}
             className={cn(
-              "flex flex-col items-center justify-center gap-3 border border-dashed px-6 py-10 text-center transition-colors",
-              drag ? "border-primary bg-primary/5" : "border-border",
+              "flex flex-col items-center justify-center gap-3 rounded-md border border-dashed px-6 py-10 text-center transition-colors",
+              drag ? "border-muted-foreground bg-surface-2" : "border-[#33373d] bg-background/40",
             )}
           >
             {busy ? (
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+              <Loader2 className="h-5 w-5 animate-spin text-dim" aria-hidden="true" />
             ) : (
-              <FileUp className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+              <FileUp className="h-5 w-5 text-dim" aria-hidden="true" />
             )}
             <div className="text-[13px] text-foreground">
               {busy ? "Validating…" : "Drop a .csv file here"}
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => inputRef.current?.click()}
                 disabled={busy}
@@ -167,9 +165,18 @@ export function UploadDialog() {
 
         {report && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+            <div className="flex items-center justify-between gap-2">
               <span className="num text-[12px] text-foreground">{report.sourceName}</span>
-              <span className="text-[12px] text-muted-foreground">
+              <span
+                className={cn(
+                  "inline-flex h-5 items-center gap-1.5 rounded px-1.5 text-[11px] font-medium",
+                  report.fatalError
+                    ? "bg-danger/10 text-danger"
+                    : issues > 0
+                      ? "bg-warn/10 text-warn"
+                      : "bg-ok/10 text-ok",
+                )}
+              >
                 {report.fatalError
                   ? "Cannot be loaded"
                   : issues > 0
@@ -186,12 +193,13 @@ export function UploadDialog() {
             {result ? "Choose another file" : "Cancel"}
           </Button>
           {result && (
-            <Button variant="outline" onClick={close}>
+            <Button variant="ghost" onClick={close}>
               Cancel
             </Button>
           )}
           {result && (
             <Button
+              variant="secondary"
               disabled={!canLoad}
               onClick={() => {
                 applyIngest(result);

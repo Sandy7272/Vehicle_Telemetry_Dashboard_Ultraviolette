@@ -1,5 +1,7 @@
 import { Fragment } from "react";
-import { FileDown, Menu, Upload } from "lucide-react";
+import { Clock, FileDown, Menu, Upload } from "lucide-react";
+import { Tag } from "@/components/common/ui-kit";
+import { LiveControls, SavedViewsMenu } from "@/components/overview/live-and-views";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -12,6 +14,7 @@ import {
 import { useSelection } from "@/hooks/use-selection";
 import { eventFocusWindow } from "@/lib/events";
 import { fmtTime, fmtWindow } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { TimeWindow } from "@/lib/telemetry/types";
 import { useTelemetry } from "@/store/telemetry";
 
@@ -60,9 +63,16 @@ export function RideSelect({ className, label = "Ride" }: { className?: string; 
   const current = rides.find((r) => r.id === selected);
   return (
     <Select value={selected ?? ""} onValueChange={selectRide} disabled={rides.length === 0}>
-      <SelectTrigger aria-label={label} className={className ?? "h-9 w-[150px] rounded-sm"}>
+      <SelectTrigger aria-label={label} className={cn("w-[124px]", className)}>
         {/* The trigger shows the ride label only; the list also shows the scenario. */}
-        <SelectValue placeholder="No ride">{current?.label}</SelectValue>
+        <SelectValue placeholder="No ride">
+          {current && (
+            <span className="inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+              {current.label}
+            </span>
+          )}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {rides.map((r) => (
@@ -95,8 +105,11 @@ export function TimeRangeSelect() {
         selectEvent(key.startsWith("ev:") ? key.slice(3) : null);
       }}
     >
-      <SelectTrigger aria-label="Time range" className="h-9 w-[190px] rounded-sm">
-        <SelectValue />
+      <SelectTrigger aria-label="Time range" className="w-[176px]">
+        <span className="!flex min-w-0 items-center gap-2">
+          <Clock className="h-3.5 w-3.5 shrink-0 text-dim" aria-hidden="true" />
+          <SelectValue />
+        </span>
       </SelectTrigger>
       <SelectContent>
         {list.map((p, i) => (
@@ -121,68 +134,63 @@ export function TimeRangeSelect() {
 }
 
 export function TopBar({ onMenu }: { onMenu: () => void }) {
-  const { ride, window, isLive } = useSelection();
+  const { ride } = useSelection();
   const status = useTelemetry((s) => s.status);
   const setUploadOpen = useTelemetry((s) => s.setUploadOpen);
   const setReportOpen = useTelemetry((s) => s.setReportOpen);
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-6">
-        <button
-          type="button"
-          onClick={onMenu}
-          className="inline-flex h-9 w-9 items-center justify-center border border-border lg:hidden"
-          aria-label="Open navigation"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-display-caps text-[9px] text-dim">Context</span>
-            <span
-              className="inline-flex items-center border border-primary/60 px-1.5 py-0.5 font-display-caps text-[8px] leading-none"
-              title="All data in this app is synthetic. This is not an official product of any manufacturer."
-            >
-              <span className="text-primary">Synthetic data demo</span>
-              <span className="mx-1 text-dim">·</span>
-              <span className="text-muted-foreground">Not an official product</span>
-            </span>
-          </div>
-          <div
-            className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 text-[13px]"
-            aria-live="polite"
-          >
-            {ride ? (
+    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:px-6">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onMenu}
+        className="-ml-2 lg:hidden"
+        aria-label="Open navigation"
+      >
+        <Menu />
+      </Button>
+      <nav
+        aria-label="Context"
+        className="flex min-w-0 items-center gap-2 text-[13px]"
+        aria-live="polite"
+      >
+        {ride ? (
+          <>
+            <span className="truncate font-medium text-foreground">{ride.label}</span>
+            {ride.scenario && (
               <>
-                <span className="font-medium text-foreground">{ride.label}</span>
-                {ride.scenario && <span className="text-muted-foreground">· {ride.scenario}</span>}
-                <span className="num text-muted-foreground">
-                  · {fmtWindow(window.startS, window.endS)} elapsed
+                <span className="text-dim" aria-hidden="true">
+                  /
                 </span>
-                {isLive && (
-                  <span className="inline-flex items-center gap-1.5 font-display-caps text-[9px] text-primary">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
-                    Live · simulated
-                  </span>
-                )}
+                <span className="truncate text-muted-foreground">{ride.scenario}</span>
               </>
-            ) : (
-              <span className="text-muted-foreground">
-                {status === "loading" ? "Loading data…" : "No ride loaded"}
-              </span>
             )}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <RideSelect />
+          </>
+        ) : (
+          <span className="text-muted-foreground">
+            {status === "loading" ? "Loading data…" : "No ride loaded"}
+          </span>
+        )}
+      </nav>
+      <Tag className="hidden xl:inline-flex">Synthetic demo data</Tag>
+      <div className="ml-auto flex items-center gap-1">
+        <LiveControls />
+        <SavedViewsMenu />
+      </div>
+      <div className="hidden h-5 w-px bg-border md:block" aria-hidden="true" />
+      <div className="flex items-center gap-2">
+        <RideSelect />
+        <div className="hidden sm:block">
           <TimeRangeSelect />
-          <Button variant="outline" onClick={() => setUploadOpen(true)}>
-            <Upload /> Upload CSV
-          </Button>
-          <Button onClick={() => setReportOpen(true)} disabled={!ride}>
-            <FileDown /> Export report
-          </Button>
         </div>
+        <Button variant="ghost" onClick={() => setUploadOpen(true)} aria-label="Upload CSV">
+          <Upload />
+          <span className="hidden xl:inline">Upload</span>
+        </Button>
+        <Button onClick={() => setReportOpen(true)} disabled={!ride} aria-label="Export report">
+          <FileDown />
+          <span className="hidden md:inline">Export</span>
+        </Button>
       </div>
     </header>
   );

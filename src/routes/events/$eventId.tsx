@@ -6,12 +6,12 @@ import { ChartStack } from "@/components/charts/chart-stack";
 import {
   DataGate,
   EmptyState,
-  KpiCard,
+  KpiStrip,
   PageHeader,
   Panel,
   ReviewChip,
-  SectionTitle,
-  SeverityChip,
+  SeverityTag,
+  TextLink,
 } from "@/components/common/ui-kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,14 +51,7 @@ function EventDetailPage() {
       <EmptyState
         title="Event not found"
         message={`No event with id "${eventId}" exists in the loaded data. It may belong to a file that is no longer loaded.`}
-        action={
-          <Link
-            to="/events"
-            className="text-[13px] underline decoration-primary underline-offset-4"
-          >
-            Back to all events
-          </Link>
-        }
+        action={<TextLink to="/events">Back to all events</TextLink>}
       />
     );
   }
@@ -127,10 +120,10 @@ function EventDetail({
         : `What happened around the data gap at ${fmtTime(event.onsetS)} in ${ride.label}?`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <nav
         aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground"
+        className="flex flex-wrap items-center gap-1.5 text-[12px] text-dim"
       >
         <Link to="/events" className="hover:text-foreground">
           Events
@@ -138,29 +131,26 @@ function EventDetail({
         <span aria-hidden="true">/</span>
         <span>{ride.label}</span>
         <span aria-hidden="true">/</span>
-        <span className="num text-foreground">
-          {event.ruleId} · {fmtTime(event.onsetS)}
+        <span className="text-muted-foreground">
+          {event.ruleId} <span className="num">{fmtTime(event.onsetS)}</span>
         </span>
       </nav>
       <PageHeader
-        white="Event"
-        red="Detail"
+        title={RULE_LABELS[event.ruleId]}
         sub={
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-foreground">{RULE_LABELS[event.ruleId]}</span>
-            <span>·</span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <SeverityTag severity={event.severity} />
             <span>
               {ride.label}
               {ride.scenario ? ` · ${ride.scenario}` : ""}
             </span>
-            <SeverityChip severity={event.severity} />
             <ReviewChip status={review.status} />
           </span>
         }
         actions={
           <>
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => {
                 focusEvent(event, window);
                 void navigate({ to: "/" });
@@ -169,6 +159,7 @@ function EventDetail({
               <Eye /> Open in overview
             </Button>
             <Button
+              variant="secondary"
               onClick={() =>
                 void navigate({
                   to: "/ai",
@@ -182,184 +173,72 @@ function EventDetail({
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <KpiCard
-          label="Onset"
-          value={fmtTime(event.onsetS)}
-          sub={<span className="num">ends {fmtTime(event.endS)}</span>}
-        />
-        <KpiCard
-          label="Duration"
-          value={fmtNum(event.durationS, 0)}
-          unit="s"
-          sub={`${sliceWindow(ride.samples, { startS: event.onsetS, endS: event.endS }).length} samples`}
-        />
-        <KpiCard
-          label={info.peakLabel}
-          value={peakValue}
-          unit={info.unit}
-          tone={event.severity === "critical" ? "danger" : "warn"}
-          active
-          sub={
-            event.peakAtS !== null ? <span className="num">at {fmtTime(event.peakAtS)}</span> : ""
-          }
-        />
-        <KpiCard
-          label="Demo threshold"
-          value={fmtNum(info.threshold, info.digits)}
-          unit={info.unit}
-          sub="fictional demo value"
-        />
-      </div>
+      <KpiStrip
+        className="sm:grid-cols-4 xl:grid-cols-4"
+        items={[
+          { label: "Onset", value: fmtTime(event.onsetS), sub: `ends ${fmtTime(event.endS)}` },
+          {
+            label: "Duration",
+            value: fmtNum(event.durationS, 0),
+            unit: "s",
+            sub: `${sliceWindow(ride.samples, { startS: event.onsetS, endS: event.endS }).length} samples`,
+          },
+          {
+            label: info.peakLabel,
+            value: peakValue,
+            unit: info.unit,
+            sub: event.peakAtS !== null ? `at ${fmtTime(event.peakAtS)}` : "",
+          },
+          {
+            label: "Demo threshold",
+            value: fmtNum(info.threshold, info.digits),
+            unit: info.unit,
+            sub: "fictional demo value",
+          },
+        ]}
+      />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Panel
-          title={`Focused view · ${fmtWindow(window.startS, window.endS)}`}
-          bodyClassName="px-2 py-3"
-        >
-          <ChartStack
-            ride={ride}
-            window={window}
-            signals={signals}
-            height={130}
-            bands={bands}
-            markers={[event.onsetS]}
-            cursorT={cursorT}
-            onCursor={setCursorT}
-          />
-          <p className="px-3 pt-2 text-[11px] text-dim">
-            Red band: the detected interval. The view shows the event ± 60 s.
-          </p>
-        </Panel>
-
-        <div className="space-y-4">
-          <Panel title="Event evidence" active>
-            <dl className="space-y-3 text-[13px]">
-              <div>
-                <dt className="font-display-caps text-[9px] text-dim">Detection rule</dt>
-                <dd className="mt-1 text-foreground">{info.ruleText}</dd>
-              </div>
-              {peakSample && (
-                <div>
-                  <dt className="font-display-caps text-[9px] text-dim">{info.peakLabel} sample</dt>
-                  <dd className="num mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[12px]">
-                    <span className="text-muted-foreground">Elapsed</span>
-                    <span className="text-right">{fmtTime(peakSample.t)}</span>
-                    {(
-                      ["batteryTempC", "socPct", "speedKmh", "powerKw", "currentA"] as SignalKey[]
-                    ).map((k) => (
-                      <span key={k} className="contents">
-                        <span className="text-muted-foreground">{SIGNALS[k].label}</span>
-                        <span className="text-right">
-                          {fmtNum(peakSample[k], SIGNALS[k].digits)} {SIGNALS[k].unit}
-                        </span>
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt className="font-display-caps text-[9px] text-dim">Suggested next step</dt>
-                <dd className="mt-1 text-foreground">{info.nextStep}</dd>
-              </div>
-              <div>
-                <dt className="font-display-caps text-[9px] text-dim">
-                  Ground-truth label (validation only)
-                </dt>
-                <dd className="mt-1 text-[12px] text-muted-foreground">
-                  {labels.length > 0 ? (
-                    <>
-                      File labels this interval{" "}
-                      <span className="num text-foreground">{labels.join(", ")}</span>. The detector
-                      did not read it.
-                    </>
-                  ) : (
-                    "No event_label in this interval."
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </Panel>
-
-          <Panel title="Review">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Review status">
-              {REVIEW_ACTIONS.map(({ status, label, icon: Icon }) => {
-                const on = review.status === status;
-                return (
-                  <Button
-                    key={status}
-                    variant={on ? "default" : "outline"}
-                    size="sm"
-                    aria-pressed={on}
-                    onClick={() => setStatus(event.id, on ? "unreviewed" : status)}
-                  >
-                    <Icon /> {label}
-                  </Button>
-                );
-              })}
-            </div>
-            <label className="mt-4 block">
-              <span className="font-display-caps text-[9px] text-dim">Note</span>
-              <Textarea
-                value={review.note}
-                onChange={(e) => setNote(event.id, e.target.value)}
-                placeholder="What did you check? What is still open?"
-                className="mt-1 min-h-24 rounded-sm"
-                maxLength={2000}
-              />
-            </label>
-            <p className="mt-2 text-[11px] text-dim">
-              Status: {REVIEW_LABELS[review.status]}. Saved in this browser (localStorage).
+        <div className="min-w-0 space-y-4">
+          <Panel
+            title="Focused view"
+            actions={
+              <span className="num text-[12px] text-dim">
+                {fmtWindow(window.startS, window.endS)}
+              </span>
+            }
+            bodyClassName="px-0 pb-2"
+          >
+            <ChartStack
+              ride={ride}
+              window={window}
+              signals={signals}
+              height={120}
+              bands={bands}
+              markers={[event.onsetS]}
+              cursorT={cursorT}
+              onCursor={setCursorT}
+            />
+            <p className="px-4 pt-2 text-[12px] text-dim">
+              Shaded band: the detected interval. The view shows the event ± 60 s.
             </p>
           </Panel>
-        </div>
-      </div>
 
-      <Panel
-        title={`Raw samples · ${fmtWindow(window.startS, window.endS)}`}
-        actions={
-          <span className="num text-[11px] text-muted-foreground">
-            {rows.length} rows · red = inside event
-          </span>
-        }
-        bodyClassName="p-0"
-      >
-        <div className="max-h-[420px] overflow-auto">
-          <table className="w-full min-w-[760px] text-[12px]">
-            <thead className="sticky top-0 bg-surface-2 text-left text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-normal">Elapsed</th>
-                {(
-                  [
-                    "speedKmh",
-                    "motorRpm",
-                    "batteryTempC",
-                    "voltageV",
-                    "currentA",
-                    "powerKw",
-                    "socPct",
-                  ] as SignalKey[]
-                ).map((k) => (
-                  <th key={k} className="px-3 py-2 text-right font-normal">
-                    {SIGNALS[k].label} ({SIGNALS[k].unit})
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="num">
-              {rows.map((s) => {
-                const inside = s.t >= event.onsetS && s.t <= event.endS;
-                return (
-                  <tr
-                    key={s.t}
-                    className={cn(
-                      "border-t border-border/50",
-                      inside && "bg-danger/10",
-                      s.t === event.peakAtS && "bg-danger/25",
-                    )}
-                    onMouseEnter={() => setCursorT(s.t)}
-                  >
-                    <td className="px-3 py-1">{fmtTime(s.t)}</td>
+          <Panel
+            title="Raw samples"
+            actions={
+              <span className="text-[12px] text-dim">
+                <span className="num">{fmtWindow(window.startS, window.endS)}</span> ·{" "}
+                <span className="tabular-nums">{rows.length}</span> rows · shaded = inside event
+              </span>
+            }
+            bodyClassName="p-0"
+          >
+            <div className="max-h-[360px] overflow-auto">
+              <table className="w-full min-w-[680px] text-[12px]">
+                <thead className="sticky top-0 bg-surface-2 text-left text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-1.5 font-medium">Elapsed</th>
                     {(
                       [
                         "speedKmh",
@@ -371,19 +250,136 @@ function EventDetail({
                         "socPct",
                       ] as SignalKey[]
                     ).map((k) => (
-                      <td key={k} className="px-3 py-1 text-right">
-                        {fmtNum(s[k], SIGNALS[k].digits)}
-                      </td>
+                      <th key={k} className="px-3 py-1.5 text-right font-medium">
+                        {SIGNALS[k].short}{" "}
+                        <span className="font-normal text-dim">{SIGNALS[k].unit}</span>
+                      </th>
                     ))}
                   </tr>
+                </thead>
+                <tbody className="num">
+                  {rows.map((s) => {
+                    const inside = s.t >= event.onsetS && s.t <= event.endS;
+                    return (
+                      <tr
+                        key={s.t}
+                        className={cn(
+                          "border-t border-grid",
+                          inside ? "bg-surface-2/70 text-foreground" : "text-muted-foreground",
+                          s.t === event.peakAtS && "bg-accent font-semibold",
+                        )}
+                        onMouseEnter={() => setCursorT(s.t)}
+                      >
+                        <td className="px-3 py-1">{fmtTime(s.t)}</td>
+                        {(
+                          [
+                            "speedKmh",
+                            "motorRpm",
+                            "batteryTempC",
+                            "voltageV",
+                            "currentA",
+                            "powerKw",
+                            "socPct",
+                          ] as SignalKey[]
+                        ).map((k) => (
+                          <td key={k} className="px-3 py-1 text-right">
+                            {fmtNum(s[k], SIGNALS[k].digits)}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </div>
+
+        <div className="space-y-4">
+          <Panel title="Evidence">
+            <dl className="space-y-3 text-[13px]">
+              <div>
+                <dt className="text-[12px] text-muted-foreground">Detection rule</dt>
+                <dd className="mt-0.5 text-foreground">{info.ruleText}</dd>
+              </div>
+              {peakSample && (
+                <div>
+                  <dt className="text-[12px] text-muted-foreground">{info.peakLabel} sample</dt>
+                  <dd className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-[12px]">
+                    <span className="text-dim">Elapsed</span>
+                    <span className="num text-right text-foreground">{fmtTime(peakSample.t)}</span>
+                    {(
+                      ["batteryTempC", "socPct", "speedKmh", "powerKw", "currentA"] as SignalKey[]
+                    ).map((k) => (
+                      <span key={k} className="contents">
+                        <span className="text-dim">{SIGNALS[k].label}</span>
+                        <span className="text-right text-foreground">
+                          <span className="num">{fmtNum(peakSample[k], SIGNALS[k].digits)}</span>{" "}
+                          <span className="text-[11px] text-dim">{SIGNALS[k].unit}</span>
+                        </span>
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-[12px] text-muted-foreground">Suggested next step</dt>
+                <dd className="mt-0.5 text-foreground">{info.nextStep}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted-foreground">
+                  Ground-truth label (validation only)
+                </dt>
+                <dd className="mt-0.5 text-[12px] text-dim">
+                  {labels.length > 0 ? (
+                    <>
+                      File labels this interval{" "}
+                      <span className="num text-muted-foreground">{labels.join(", ")}</span>. The
+                      detector did not read it.
+                    </>
+                  ) : (
+                    "No event_label in this interval."
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </Panel>
+
+          <Panel title="Review">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Review status">
+              {REVIEW_ACTIONS.map(({ status, label, icon: Icon }) => {
+                const on = review.status === status;
+                return (
+                  <Button
+                    key={status}
+                    variant={on ? "secondary" : "outline"}
+                    size="sm"
+                    aria-pressed={on}
+                    onClick={() => setStatus(event.id, on ? "unreviewed" : status)}
+                  >
+                    <Icon /> {label}
+                  </Button>
                 );
               })}
-            </tbody>
-          </table>
+            </div>
+            <label className="mt-4 block">
+              <span className="text-[12px] text-muted-foreground">Note</span>
+              <Textarea
+                value={review.note}
+                onChange={(e) => setNote(event.id, e.target.value)}
+                placeholder="What did you check? What is still open?"
+                className="mt-1 min-h-20"
+                maxLength={2000}
+              />
+            </label>
+            <p className="mt-2 text-[12px] text-dim">
+              Status: {REVIEW_LABELS[review.status]}. Saved in this browser (localStorage).
+            </p>
+          </Panel>
         </div>
-      </Panel>
+      </div>
 
-      <div className="flex justify-between gap-2 border-t border-border pt-4">
+      <div className="flex justify-between gap-2 pt-1">
         {prev ? (
           <Link
             to="/events/$eventId"

@@ -4,14 +4,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Segmented } from "@/components/common/ui-kit";
 import { fmtTime, fmtWindow } from "@/lib/format";
 import { loadViews, storeViews, viewToQuery, type SavedView } from "@/lib/views";
 import { useTelemetry } from "@/store/telemetry";
 
 const RATES = [1, 5, 10];
 
-/** LIVE REPLAY: streams the selected ride through a simulated socket feed. */
+/** Live replay: streams the selected ride through a simulated socket feed. Lives in the top bar. */
 export function LiveControls() {
   const live = useTelemetry((s) => s.live);
   const rideId = useTelemetry((s) => s.selectedRideId);
@@ -23,26 +23,33 @@ export function LiveControls() {
 
   if (!live) {
     return (
-      <Button variant="outline" disabled={!ride} onClick={() => ride && startLive(ride.id, 10)}>
-        <Radio /> Live replay
+      <Button
+        variant="ghost"
+        disabled={!ride}
+        onClick={() => ride && startLive(ride.id, 10)}
+        aria-label="Live replay"
+        title="Stream the selected ride through a simulated live feed"
+      >
+        <Radio />
+        <span className="hidden xl:inline">Live replay</span>
       </Button>
     );
   }
   const total = ride?.samples[ride.samples.length - 1]?.t ?? 0;
   const at = live.samples[live.samples.length - 1]?.t ?? 0;
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-primary/50 bg-primary/5 px-2 py-1">
+    <div className="flex items-center gap-2 rounded-md bg-surface px-2 py-1">
       {live.status === "running" ? (
-        <span className="inline-flex items-center gap-1.5 font-display-caps text-[9px] text-primary">
+        <span className="inline-flex items-center gap-1.5 text-[12px] text-foreground">
           <span
-            className="h-2 w-2 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+            className="h-2 w-2 animate-pulse rounded-full bg-ok motion-reduce:animate-none"
             aria-hidden="true"
           />
-          Live · simulated
+          Live
         </span>
       ) : live.verified?.match ? (
         <span className="inline-flex items-center gap-1 text-[12px] text-ok" role="status">
-          <Check className="h-3.5 w-3.5" aria-hidden="true" /> Replay matches offline metrics
+          <Check className="h-3.5 w-3.5" aria-hidden="true" /> Matches offline metrics
         </span>
       ) : (
         <span className="inline-flex items-center gap-1 text-[12px] text-danger" role="status">
@@ -50,30 +57,28 @@ export function LiveControls() {
           {live.verified?.mismatched.join(", ")}
         </span>
       )}
-      <span className="num text-[11px] text-muted-foreground">
-        {fmtTime(at)} / {fmtTime(total)} · {live.samples.length} samples
+      <span className="num text-[12px] text-dim">
+        {fmtTime(at)} / {fmtTime(total)}
       </span>
       {live.status === "running" && (
-        <ToggleGroup
-          type="single"
+        <Segmented
+          ariaLabel="Replay speed"
           value={String(live.rate)}
-          onValueChange={(v) => v && setLiveRate(Number(v))}
-          className="gap-0"
-          aria-label="Replay speed"
-        >
-          {RATES.map((r) => (
-            <ToggleGroupItem
-              key={r}
-              value={String(r)}
-              className="num h-7 rounded-none border border-border px-2 text-[11px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-            >
-              {r}×
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          onChange={(v) => setLiveRate(Number(v))}
+          options={RATES.map((r) => ({
+            value: String(r),
+            label: <span className="num">{r}×</span>,
+          }))}
+        />
       )}
-      <Button variant="ghost" size="sm" onClick={stopLive}>
-        <Square /> {live.status === "running" ? "Stop" : "Close"}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={stopLive}
+        aria-label={live.status === "running" ? "Stop live replay" : "Close live replay"}
+        title={live.status === "running" ? "Stop" : "Close"}
+      >
+        {live.status === "running" ? <Square /> : <X />}
       </Button>
     </div>
   );
@@ -109,14 +114,15 @@ export function SavedViewsMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" disabled={!rideId}>
-          <Bookmark /> Views
+        <Button variant="ghost" disabled={!rideId} aria-label="Saved views">
+          <Bookmark />
+          <span className="hidden xl:inline">Views</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] rounded-sm border-border bg-background p-0">
+      <PopoverContent align="end" className="w-[340px] p-0">
         <div className="border-b border-border p-3">
-          <div className="font-display-caps text-[10px] text-foreground">Save current view</div>
-          <div className="num mt-1 text-[11px] text-muted-foreground">
+          <div className="text-[13px] font-semibold text-foreground">Save current view</div>
+          <div className="num mt-0.5 text-[11px] text-dim">
             {rideId ? label(rideId) : "—"} ·{" "}
             {timeWindow ? fmtWindow(timeWindow.startS, timeWindow.endS) : "whole ride"}
             {hidden.length > 0 ? ` · ${hidden.length} signal(s) hidden` : ""}
@@ -145,9 +151,9 @@ export function SavedViewsMenu() {
               placeholder="View name"
               aria-label="View name"
               maxLength={60}
-              className="h-8 rounded-sm"
+              className="h-7"
             />
-            <Button size="sm" type="submit" disabled={!name.trim()}>
+            <Button size="sm" variant="secondary" type="submit" disabled={!name.trim()}>
               Save
             </Button>
           </form>
@@ -170,7 +176,7 @@ export function SavedViewsMenu() {
             views.map((v) => (
               <div
                 key={v.id}
-                className="group flex items-center gap-1 px-1 py-0.5 hover:bg-surface-2"
+                className="group flex items-center gap-1 rounded px-1 py-0.5 hover:bg-accent"
               >
                 <button
                   type="button"
@@ -181,15 +187,14 @@ export function SavedViewsMenu() {
                   }}
                 >
                   <div className="truncate text-[13px] text-foreground">{v.name}</div>
-                  <div className="num text-[11px] text-muted-foreground">
+                  <div className="num text-[11px] text-dim">
                     {label(v.rideId)} ·{" "}
                     {v.window ? fmtWindow(v.window.startS, v.window.endS) : "whole ride"}
                   </div>
                 </button>
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
+                  size="icon-sm"
                   aria-label={`Copy link to ${v.name}`}
                   onClick={() => copy(urlFor(v))}
                 >
@@ -197,8 +202,7 @@ export function SavedViewsMenu() {
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
+                  size="icon-sm"
                   aria-label={`Delete ${v.name}`}
                   onClick={() => update(views.filter((x) => x.id !== v.id))}
                 >

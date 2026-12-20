@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, FlaskConical } from "lucide-react";
 import { THRESHOLDS } from "@/config/thresholds";
-import { PageHeader, Panel } from "@/components/common/ui-kit";
+import { PageHeader, Panel, Tag } from "@/components/common/ui-kit";
 import { REQUIRED_COLUMNS, OPTIONAL_COLUMNS } from "@/lib/ingest";
 import { RULE_INFO, RULE_LABELS, type RuleId } from "@/lib/events";
 import { TOOL_SCHEMAS } from "@/lib/ai/tool-schemas";
@@ -70,7 +69,7 @@ const VERIFIED: { what: string; file: string }[] = [
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Panel title={title}>
-      <div className="space-y-3 text-[14px] leading-relaxed text-muted-foreground [&_strong]:font-medium [&_strong]:text-foreground">
+      <div className="space-y-3 text-[13px] leading-relaxed text-muted-foreground [&_strong]:font-medium [&_strong]:text-foreground">
         {children}
       </div>
     </Panel>
@@ -79,7 +78,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function Formula({ children }: { children: ReactNode }) {
   return (
-    <div className="num overflow-x-auto border border-border bg-background px-3 py-2 text-[12px] text-foreground">
+    <div className="num overflow-x-auto rounded-md bg-background px-3 py-2 text-[12px] text-foreground">
       {children}
     </div>
   );
@@ -143,11 +142,10 @@ const THRESHOLD_ROWS: [string, string, string][] = [
 
 function MethodologyPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
-        white="How it is"
-        red="Computed"
-        sub="How every number in this app is computed. The same pure functions feed the KPI cards, charts, comparison, report and AI tools."
+        title="Methodology"
+        sub="How every number in this app is computed. The same pure functions feed the KPIs, charts, comparison, report and AI tools."
       />
       <div className="grid gap-4 xl:grid-cols-2">
         <Block title="Integration method">
@@ -180,8 +178,8 @@ function MethodologyPage() {
           <p>
             <strong>Net energy</strong> integrates signed power, so regen lowers it. Discharge and
             regen energy are integrated separately from the positive and negative parts of power, so
-            net = discharge − regen. On the power chart, discharge is tinted red above the zero line
-            and regen green below it.
+            net = discharge − regen. On the power chart, discharge is the lightly shaded area above
+            the zero line and regen the stronger shading below it.
           </p>
         </Block>
 
@@ -209,7 +207,7 @@ function MethodologyPage() {
           <table className="w-full text-[12px]">
             <tbody>
               {(Object.keys(RULE_INFO) as RuleId[]).map((r) => (
-                <tr key={r} className="border-b border-border/60 align-top">
+                <tr key={r} className="border-b border-grid align-top last:border-0">
                   <td className="num w-28 py-2 pr-3 text-foreground">{r}</td>
                   <td className="py-2">
                     <div className="text-foreground">{RULE_LABELS[r]}</div>
@@ -223,25 +221,25 @@ function MethodologyPage() {
         </Block>
       </div>
 
-      <Panel title="Thresholds (fictional demo values)" bodyClassName="p-0">
+      <Panel
+        title="Thresholds"
+        actions={<span className="text-[12px] text-dim">Fictional demo values</span>}
+        bodyClassName="p-0 pb-1"
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-[13px]">
             <thead>
-              <tr className="border-b border-border text-left">
-                <th className="px-4 py-2 font-display-caps text-[9px] font-normal text-muted-foreground">
-                  Key (src/config/thresholds.ts)
+              <tr className="border-y border-grid text-left text-[12px] text-muted-foreground">
+                <th className="px-4 py-2 font-medium">
+                  Key <span className="num font-normal text-dim">src/config/thresholds.ts</span>
                 </th>
-                <th className="px-4 py-2 font-display-caps text-[9px] font-normal text-muted-foreground">
-                  Value
-                </th>
-                <th className="px-4 py-2 font-display-caps text-[9px] font-normal text-muted-foreground">
-                  Used for
-                </th>
+                <th className="px-4 py-2 font-medium">Value</th>
+                <th className="px-4 py-2 font-medium">Used for</th>
               </tr>
             </thead>
             <tbody>
               {THRESHOLD_ROWS.map(([k, v, d]) => (
-                <tr key={k} className="border-b border-border/60">
+                <tr key={k} className="border-b border-grid hover:bg-surface-2/50">
                   <td className="num px-4 py-2 text-[12px] text-foreground">{k}</td>
                   <td className="num px-4 py-2 text-[12px] text-foreground">{v}</td>
                   <td className="px-4 py-2 text-muted-foreground">{d}</td>
@@ -250,7 +248,7 @@ function MethodologyPage() {
             </tbody>
           </table>
         </div>
-        <p className="px-4 py-2 text-[11px] text-dim">
+        <p className="px-4 py-2 text-[12px] text-dim">
           These values are invented for the demo. They are not engineering limits of any real
           vehicle.
         </p>
@@ -283,7 +281,7 @@ function MethodologyPage() {
             {REQUIRED_COLUMNS.map((c) => (
               <code
                 key={c}
-                className="num border border-border px-1.5 py-0.5 text-[11px] text-foreground"
+                className="num rounded bg-surface-2 px-1.5 py-0.5 text-[12px] text-foreground"
               >
                 {c}
               </code>
@@ -294,7 +292,7 @@ function MethodologyPage() {
             {OPTIONAL_COLUMNS.map((c) => (
               <code
                 key={c}
-                className="num border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                className="num rounded bg-surface-2/60 px-1.5 py-0.5 text-[12px] text-muted-foreground"
               >
                 {c}
               </code>
@@ -308,20 +306,17 @@ function MethodologyPage() {
       </div>
 
       <Panel
-        title={
-          <span className="inline-flex items-center gap-2">
-            <FlaskConical className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span className="font-display-caps text-[11px]">Tests</span>
-            <span className="num border border-ok/50 px-1.5 text-[10px] text-ok">
-              {VERIFIED.length} checks · npm test
-            </span>
-          </span>
+        title="Tests"
+        actions={
+          <Tag>
+            <span className="num">{VERIFIED.length} checks · npm test</span>
+          </Tag>
         }
       >
-        <ul className="grid gap-2 md:grid-cols-2">
+        <ul className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {VERIFIED.map((v) => (
-            <li key={v.what} className="flex gap-2 text-[13px]">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" aria-hidden="true" />
+            <li key={v.what} className="flex gap-2.5 text-[13px]">
+              <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true" />
               <span>
                 <span className="text-foreground">{v.what}</span>{" "}
                 <span className="num text-[11px] text-dim">{v.file}</span>

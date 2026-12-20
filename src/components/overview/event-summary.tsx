@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-import { Panel, ReviewChip, SeverityChip } from "@/components/common/ui-kit";
+import { ChevronRight } from "lucide-react";
+import { Panel, ReviewChip, SeverityDot } from "@/components/common/ui-kit";
 import { eventFocusWindow, RULE_INFO, RULE_LABELS, type DetectedEvent } from "@/lib/events";
 import { fmtNum, fmtTime, fmtWindow } from "@/lib/format";
 import type { TimeWindow } from "@/lib/telemetry/types";
@@ -29,77 +29,74 @@ export function EventSummary({
 
   return (
     <Panel
-      title="Event summary"
-      actions={
-        <span className="num text-[12px] text-muted-foreground">{events.length} detected</span>
-      }
-      bodyClassName="p-3"
+      title="Events"
+      actions={<span className="text-[12px] tabular-nums text-dim">{events.length} detected</span>}
+      bodyClassName="px-1.5 pb-1.5"
     >
       {events.length === 0 ? (
-        <div className="px-1 py-6 text-center text-[13px] text-muted-foreground">
-          No events detected in this ride.
-          <div className="mt-1 text-[11px] text-dim">
-            The detector checks temperature, SOC jumps and data gaps.
+        <div className="px-3 py-8 text-center">
+          <div className="text-[13px] text-muted-foreground">No events in this ride.</div>
+          <div className="mt-1 text-[12px] text-dim">
+            The detector checks battery temperature, SOC jumps and data gaps.
           </div>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-px">
           {events.map((e) => {
             const active = e.id === selectedEventId;
+            const review = reviewOf(reviews, e.id).status;
             return (
-              <li key={e.id}>
-                <div
-                  className={cn(
-                    "border bg-background transition-colors",
-                    active
-                      ? "corner-tick border-primary/70"
-                      : "border-border hover:border-muted-foreground/50",
-                  )}
+              <li
+                key={e.id}
+                className={cn(
+                  "group flex items-center rounded-md transition-colors",
+                  active ? "bg-surface-2" : "hover:bg-surface-2/60",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => focusEvent(e, eventFocusWindow(e, full))}
+                  className="min-w-0 flex-1 rounded-md px-2.5 py-2 text-left"
+                  aria-label={`Zoom to ${RULE_LABELS[e.ruleId]} at ${fmtTime(e.onsetS)}`}
+                  aria-pressed={active}
                 >
-                  <button
-                    type="button"
-                    onClick={() => focusEvent(e, eventFocusWindow(e, full))}
-                    className="block w-full px-3 pb-2 pt-2.5 text-left"
-                    aria-label={`Zoom to ${RULE_LABELS[e.ruleId]} at ${fmtTime(e.onsetS)}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="text-[13px] text-foreground">{RULE_LABELS[e.ruleId]}</div>
-                        <div className="num mt-0.5 text-[10px] text-muted-foreground">
-                          {e.ruleId}
-                        </div>
-                      </div>
-                      <SeverityChip severity={e.severity} />
-                    </div>
-                    <div className="num mt-2 grid grid-cols-2 gap-x-2 text-[11px]">
-                      <span className="text-muted-foreground">Window</span>
-                      <span className="text-right text-foreground">
-                        {fmtWindow(e.onsetS, e.endS)}
+                  <div className="flex items-center gap-2">
+                    <SeverityDot severity={e.severity} />
+                    <span className="truncate text-[13px] text-foreground">
+                      {RULE_LABELS[e.ruleId]}
+                    </span>
+                    {review === "unreviewed" ? (
+                      <span className="ml-auto shrink-0 text-[11px] text-dim">Unreviewed</span>
+                    ) : (
+                      <span className="ml-auto shrink-0">
+                        <ReviewChip status={review} />
                       </span>
-                      <span className="text-muted-foreground">Duration</span>
-                      <span className="text-right text-foreground">{fmtNum(e.durationS, 0)} s</span>
-                      <span className="text-muted-foreground">Magnitude</span>
-                      <span className="text-right text-foreground">{magnitudeText(e)}</span>
-                    </div>
-                  </button>
-                  <div className="flex items-center justify-between border-t border-border/70 px-3 py-1.5">
-                    <ReviewChip status={reviewOf(reviews, e.id).status} />
-                    <Link
-                      to="/events/$eventId"
-                      params={{ eventId: e.id }}
-                      className="inline-flex items-center gap-1 text-[11px] text-foreground underline decoration-primary underline-offset-4"
-                    >
-                      Details <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
+                    )}
                   </div>
-                </div>
+                  <div className="mt-0.5 flex items-center gap-2 pl-4 text-[12px] text-dim">
+                    <span className="num text-muted-foreground">{fmtWindow(e.onsetS, e.endS)}</span>
+                    <span>·</span>
+                    <span className="tabular-nums">{fmtNum(e.durationS, 0)} s</span>
+                    <span>·</span>
+                    <span className="truncate tabular-nums">{magnitudeText(e)}</span>
+                  </div>
+                </button>
+                <Link
+                  to="/events/$eventId"
+                  params={{ eventId: e.id }}
+                  className="mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-dim transition-colors hover:bg-accent hover:text-foreground"
+                  aria-label={`Open ${RULE_LABELS[e.ruleId]} at ${fmtTime(e.onsetS)}`}
+                  title="Open event"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </li>
             );
           })}
         </ul>
       )}
-      <p className="mt-3 text-[11px] text-dim">
-        Click a card to zoom every chart to the event ± 60 s.
+      <p className="px-2.5 pb-1.5 pt-2 text-[12px] text-dim">
+        Click a row to zoom to the event ± 60 s.
       </p>
     </Panel>
   );
