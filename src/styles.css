@@ -179,6 +179,10 @@
   background-size: 48px 48px;
   font-family: var(--font-sans);
 }
+/* Light OSM tiles turned into a dim dark basemap; the route stays the brightest layer. */
+.leaflet-container .ml-tiles-dark {
+  filter: invert(1) hue-rotate(180deg) grayscale(0.85) brightness(0.62) contrast(1.15);
+}
 .leaflet-container .leaflet-control-attribution {
   background: color-mix(in oklab, var(--background) 80%, transparent);
   color: var(--muted-foreground);

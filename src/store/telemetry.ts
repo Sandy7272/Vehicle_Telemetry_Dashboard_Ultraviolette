@@ -2,9 +2,22 @@ import { create } from "zustand";
 import { DEMO_FILE_NAME, generateDemoCsv } from "@/data/generator";
 import { detectEvents, type DetectedEvent } from "@/lib/events";
 import { ingestCsv, type IngestResult } from "@/lib/ingest";
-import type { DataQualityReport, Ride, TimeWindow } from "@/lib/telemetry/types";
+import type { SignalKey } from "@/lib/metrics";
+import { parseFeedMessage, replayMatches, startSimulatedFeed, type FeedHandle } from "@/lib/replay";
+import { clampWindow, fullWindow } from "@/lib/telemetry/lookup";
+import type { DataQualityReport, Ride, Sample, TimeWindow } from "@/lib/telemetry/types";
 
 type Status = "loading" | "ready" | "error";
+
+export interface LiveState {
+  rideId: string;
+  /** Samples received so far, decoded from feed messages. */
+  samples: Sample[];
+  rate: number;
+  status: "running" | "done";
+  /** Set when the feed ends: replayed metrics equal the offline calculation. */
+  verified: { match: boolean; mismatched: string[] } | null;
+}
 
 interface TelemetryState {
   status: Status;
@@ -18,9 +31,11 @@ interface TelemetryState {
   timeWindow: TimeWindow | null;
   cursorTime: number | null;
   selectedEventId: string | null;
+  hiddenSignals: SignalKey[];
   qualityOpen: boolean;
   uploadOpen: boolean;
   reportOpen: boolean;
+  live: LiveState | null;
 
   loadDemo: () => Promise<void>;
   regenerateDemo: () => void;
@@ -29,12 +44,20 @@ interface TelemetryState {
   setTimeWindow: (w: TimeWindow | null) => void;
   setCursorTime: (t: number | null) => void;
   selectEvent: (id: string | null) => void;
+  /** Select the event's ride and zoom every chart to the event window. */
+  focusEvent: (event: DetectedEvent, window: TimeWindow) => void;
+  toggleSignal: (key: SignalKey) => void;
+  applyView: (v: { rideId: string; window: TimeWindow | null; hidden: SignalKey[] }) => boolean;
   setQualityOpen: (open: boolean) => void;
   setUploadOpen: (open: boolean) => void;
   setReportOpen: (open: boolean) => void;
+  startLive: (rideId: string, rate: number) => void;
+  setLiveRate: (rate: number) => void;
+  stopLive: () => void;
 }
 
 let demoRequested = false;
+let feed: FeedHandle | null = null;
 
 export const useTelemetry = create<TelemetryState>((set, get) => ({
   status: "loading",
@@ -47,9 +70,11 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
   timeWindow: null,
   cursorTime: null,
   selectedEventId: null,
+  hiddenSignals: [],
   qualityOpen: false,
   uploadOpen: false,
   reportOpen: false,
+  live: null,
 
   loadDemo: async () => {
     if (demoRequested) return;
@@ -69,6 +94,7 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
   },
 
   applyIngest: ({ rides, report }) => {
+    get().stopLive();
     if (report.fatalError || rides.length === 0) {
       set({
         status: "error",
@@ -100,14 +126,91 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
 
   selectRide: (id) => {
     if (id === get().selectedRideId) return;
+    if (get().live && get().live?.rideId !== id) get().stopLive();
     set({ selectedRideId: id, timeWindow: null, cursorTime: null, selectedEventId: null });
   },
-  setTimeWindow: (w) => set({ timeWindow: w }),
+  setTimeWindow: (w) => {
+    if (w && w.endS - w.startS < 1) return;
+    set({ timeWindow: w });
+  },
   setCursorTime: (t) => {
     if (t !== get().cursorTime) set({ cursorTime: t });
   },
   selectEvent: (id) => set({ selectedEventId: id }),
+  focusEvent: (event, window) => {
+    if (get().selectedRideId !== event.rideId) get().selectRide(event.rideId);
+    set({
+      selectedEventId: event.id,
+      timeWindow: window,
+      cursorTime: event.peakAtS ?? event.onsetS,
+    });
+  },
+  toggleSignal: (key) => {
+    const hidden = get().hiddenSignals;
+    set({
+      hiddenSignals: hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key],
+    });
+  },
+  applyView: ({ rideId, window, hidden }) => {
+    const ride = get().rides.find((r) => r.id === rideId);
+    if (!ride) return false;
+    get().selectRide(rideId);
+    set({
+      timeWindow: window ? clampWindow(window, fullWindow(ride)) : null,
+      hiddenSignals: hidden,
+      cursorTime: null,
+    });
+    return true;
+  },
   setQualityOpen: (open) => set({ qualityOpen: open }),
   setUploadOpen: (open) => set({ uploadOpen: open }),
   setReportOpen: (open) => set({ reportOpen: open }),
+
+  startLive: (rideId, rate) => {
+    const ride = get().rides.find((r) => r.id === rideId);
+    if (!ride) return;
+    get().stopLive();
+    get().selectRide(rideId);
+    set({
+      timeWindow: null,
+      cursorTime: null,
+      selectedEventId: null,
+      live: { rideId, samples: [], rate, status: "running", verified: null },
+    });
+    const received: Sample[] = [];
+    feed = startSimulatedFeed({
+      rideId,
+      samples: ride.samples,
+      rate,
+      onMessage: (raw) => {
+        const msg = parseFeedMessage(raw);
+        const live = get().live;
+        if (!msg || !live || live.rideId !== msg.ride_id) return;
+        if (msg.type === "sample" && msg.data) {
+          received.push(msg.data);
+          set({ live: { ...live, samples: received.slice() } });
+        } else if (msg.type === "end") {
+          feed = null;
+          set({
+            live: {
+              ...live,
+              samples: received.slice(),
+              status: "done",
+              verified: replayMatches(received, ride.samples),
+            },
+          });
+        }
+      },
+    });
+  },
+  setLiveRate: (rate) => {
+    feed?.setRate(rate);
+    const live = get().live;
+    if (live) set({ live: { ...live, rate } });
+  },
+  stopLive: () => {
+    feed?.stop();
+    feed = null;
+    if (get().live) set({ live: null });
+  },
 }));
