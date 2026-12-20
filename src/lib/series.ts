@@ -22,12 +22,16 @@ export function timeTicks(window: TimeWindow, target = 8): number[] {
   if (span <= 0) return [window.startS];
   const step = STEPS.find((s) => span / s <= target) ?? 3600;
   const out: number[] = [];
-  for (let t = Math.ceil(window.startS / step) * step; t <= window.endS + 1e-9; t += step) out.push(t);
+  for (let t = Math.ceil(window.startS / step) * step; t <= window.endS + 1e-9; t += step)
+    out.push(t);
   return out;
 }
 
 /** A padded [lo, hi] range covering the values, never zero-height. */
-export function valueRange(values: readonly number[], include: readonly number[] = []): [number, number] {
+export function valueRange(
+  values: readonly number[],
+  include: readonly number[] = [],
+): [number, number] {
   let lo = Infinity;
   let hi = -Infinity;
   for (const v of values) {
