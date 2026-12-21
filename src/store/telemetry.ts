@@ -32,7 +32,6 @@ interface TelemetryState {
   cursorTime: number | null;
   selectedEventId: string | null;
   hiddenSignals: SignalKey[];
-  qualityOpen: boolean;
   uploadOpen: boolean;
   reportOpen: boolean;
   live: LiveState | null;
@@ -48,7 +47,6 @@ interface TelemetryState {
   focusEvent: (event: DetectedEvent, window: TimeWindow) => void;
   toggleSignal: (key: SignalKey) => void;
   applyView: (v: { rideId: string; window: TimeWindow | null; hidden: SignalKey[] }) => boolean;
-  setQualityOpen: (open: boolean) => void;
   setUploadOpen: (open: boolean) => void;
   setReportOpen: (open: boolean) => void;
   startLive: (rideId: string, rate: number) => void;
@@ -70,8 +68,8 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
   timeWindow: null,
   cursorTime: null,
   selectedEventId: null,
-  hiddenSignals: [],
-  qualityOpen: false,
+  // RPM tracks speed closely, so it starts hidden; one click in the signal selector adds it.
+  hiddenSignals: ["motorRpm"],
   uploadOpen: false,
   reportOpen: false,
   live: null,
@@ -162,7 +160,6 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
     });
     return true;
   },
-  setQualityOpen: (open) => set({ qualityOpen: open }),
   setUploadOpen: (open) => set({ uploadOpen: open }),
   setReportOpen: (open) => set({ reportOpen: open }),
 

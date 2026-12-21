@@ -11,7 +11,7 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import { Maximize2 } from "lucide-react";
+import { MapPinOff, Maximize2 } from "lucide-react";
 import { THRESHOLDS } from "@/config/thresholds";
 import type { DetectedEvent } from "@/lib/events";
 import { fmtNum, fmtTime } from "@/lib/format";
@@ -67,21 +67,21 @@ function OsmAttribution() {
   return null;
 }
 
-const pin = (text: string) =>
+const pin = (text: string, kind: "start" | "finish") =>
   L.divIcon({
     className: "",
-    html: `<div class="ml-pin">${text}</div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
+    html: `<div class="ml-pin ml-pin-${kind}">${text}</div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
   });
 
-/** Event onset: a 12px severity dot (critical red, warning amber, info grey). */
+/** Event onset: a 14px severity dot (critical red, warning amber, info grey). */
 const eventPin = (severity: DetectedEvent["severity"]) =>
   L.divIcon({
     className: "",
     html: `<div class="ml-pin-event${severity === "critical" ? "" : ` ml-pin-${severity}`}"></div>`,
-    iconSize: [12, 12],
-    iconAnchor: [6, 6],
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
   });
 
 function positioned(ride: Ride) {
@@ -93,6 +93,28 @@ function FitControl({ bounds, fitKey }: { bounds: L.LatLngBounds | null; fitKey:
   useEffect(() => {
     if (bounds) map.fitBounds(bounds, { padding: [32, 32] });
   }, [map, bounds, fitKey]);
+  return null;
+}
+
+/** Pans to the sample at focusT whenever focusKey changes (an explicit "go to event"). */
+function FocusControl({
+  samples,
+  focusT,
+  focusKey,
+}: {
+  samples: (Sample & { lat: number; lon: number })[];
+  focusT: number | null;
+  focusKey: number;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (focusKey === 0 || focusT === null) return;
+    const s = nearestSample(samples, focusT);
+    if (s && hasPosition(s))
+      map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 15), { duration: 0.4 });
+    // Only an explicit focus request moves the map, never a hover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
   return null;
 }
 
@@ -152,6 +174,11 @@ export default function RouteMap(props: {
   /** Click / tap: pin a sample, or null to clear. */
   onPick: (t: number | null) => void;
   showTooltip: boolean;
+  /** Clicking an event pin. */
+  onEventClick?: (e: DetectedEvent) => void;
+  /** Pan to the sample at this time when focusKey changes. */
+  focusT?: number | null;
+  focusKey?: number;
 }) {
   const { ride, signal, events, cursorT } = props;
   const [tilesFailed, setTilesFailed] = useState(false);
@@ -186,8 +213,17 @@ export default function RouteMap(props: {
 
   if (!bounds) {
     return (
-      <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
-        This ride has no valid GPS positions.
+      <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-2 text-muted-foreground">
+          <MapPinOff className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="text-[15px] font-semibold text-foreground">
+          No GPS positions in this ride
+        </div>
+        <p className="max-w-sm text-[13px] text-muted-foreground">
+          The telemetry is still analysed on every other page. The map never invents positions for
+          samples without a valid GPS fix.
+        </p>
       </div>
     );
   }
@@ -217,13 +253,18 @@ export default function RouteMap(props: {
         )}
         <OsmAttribution />
         <FitControl bounds={bounds} fitKey={fitKey} />
+        <FocusControl
+          samples={samples}
+          focusT={props.focusT ?? null}
+          focusKey={props.focusKey ?? 0}
+        />
         {segments.map((seg, i) => (
           <Polyline
             key={`${signal}-${i}`}
             positions={seg.points}
             pathOptions={{
               color: colors[seg.band],
-              weight: 4,
+              weight: 4.5,
               opacity: 0.95,
               lineCap: "round",
               lineJoin: "round",
@@ -234,7 +275,7 @@ export default function RouteMap(props: {
         {first && (
           <Marker
             position={[first.lat, first.lon]}
-            icon={pin("S")}
+            icon={pin("S", "start")}
             interactive={false}
             title="Start"
           />
@@ -242,7 +283,7 @@ export default function RouteMap(props: {
         {last && (
           <Marker
             position={[last.lat, last.lon]}
-            icon={pin("F")}
+            icon={pin("F", "finish")}
             interactive={false}
             title="Finish"
           />
@@ -252,15 +293,17 @@ export default function RouteMap(props: {
             key={e.id}
             position={[s.lat, s.lon]}
             icon={eventPin(e.severity)}
-            interactive={false}
-            title={`${e.ruleId} at ${fmtTime(e.onsetS)}`}
+            interactive={!!props.onEventClick}
+            keyboard={false}
+            title={`${e.ruleId} at ${fmtTime(e.onsetS)}: click to go to this event`}
+            eventHandlers={{ click: () => props.onEventClick?.(e) }}
           />
         ))}
         {marker && (
           <CircleMarker
             center={[marker.lat, marker.lon]}
             radius={7}
-            pathOptions={{ color: "#050505", weight: 2, fillColor: "#f5f5f5", fillOpacity: 1 }}
+            pathOptions={{ color: "#35c5d9", weight: 3, fillColor: "#f1f5f9", fillOpacity: 1 }}
             interactive={false}
           >
             {props.showTooltip && (
@@ -268,9 +311,9 @@ export default function RouteMap(props: {
                 permanent
                 direction="top"
                 offset={[0, -10]}
-                className="!rounded-md !border-border !bg-surface-2 !px-2 !py-1 !text-foreground !shadow-lg"
+                className="!rounded-lg !border-border-strong !bg-surface-2 !px-2.5 !py-1.5 !text-foreground !shadow-lg"
               >
-                <span className="num text-[11px]">
+                <span className="num text-[12px]">
                   {fmtTime(marker.t)} · {fmtNum(marker.speedKmh, 1)} km/h ·{" "}
                   {fmtNum(marker.batteryTempC, 1)} °C
                 </span>
@@ -287,7 +330,7 @@ export default function RouteMap(props: {
       </MapContainer>
       <div className="pointer-events-none absolute left-14 top-3 z-[400] flex flex-col gap-2">
         {tilesFailed && (
-          <span className="inline-flex items-center gap-1.5 rounded bg-surface-2/95 px-2 py-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-2/95 px-2.5 py-1 text-[12px] text-muted-foreground">
             <span className="h-2 w-2 rounded-full bg-warn" aria-hidden="true" />
             Map tiles unavailable: schematic basemap
           </span>
@@ -296,9 +339,9 @@ export default function RouteMap(props: {
       <button
         type="button"
         onClick={() => setFitKey((k) => k + 1)}
-        className="absolute right-3 top-3 z-[400] inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-2/95 px-2.5 text-[12px] font-medium text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
+        className="absolute right-3 top-3 z-[400] inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-strong bg-surface-2/95 px-3 text-[12px] font-medium text-foreground shadow-[var(--shadow-pop)] transition-colors hover:bg-surface-3"
       >
-        <Maximize2 className="h-3 w-3" aria-hidden="true" /> Fit route
+        <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" /> Fit route
       </button>
     </div>
   );

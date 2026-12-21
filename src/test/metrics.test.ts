@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeRideMetrics, medianDt, powerKw } from "@/lib/metrics";
+import { computeRideMetrics, cumulativeTotals, medianDt, powerKw } from "@/lib/metrics";
 import { sample } from "./fixtures";
 
 describe("computeRideMetrics: hand-checkable fixture", () => {
@@ -102,5 +102,44 @@ describe("computeRideMetrics: gaps, regen and windows", () => {
     expect(m.distanceKm).toBe(0);
     expect(m.maxTempC).toBeNull();
     expect(m.energyIntensityWhKm).toBeNull();
+  });
+});
+
+describe("cumulativeTotals: running distance and energy for sparklines", () => {
+  // Uneven steps, a regen stretch and a 10 s gap that must be skipped.
+  const samples = [
+    sample(0, { speedKmh: 36 }),
+    sample(1, { speedKmh: 40 }),
+    sample(3, { speedKmh: 44, currentA: -20 }),
+    sample(4, { speedKmh: 30 }),
+    sample(14, { speedKmh: 30 }),
+    sample(15, { speedKmh: 20 }),
+  ];
+
+  it("ends exactly at computeRideMetrics' distance and net energy", () => {
+    const m = computeRideMetrics(samples, { gapThresholdS: 3 });
+    const c = cumulativeTotals(samples, { gapThresholdS: 3 });
+    expect(c).toHaveLength(samples.length);
+    expect(c[c.length - 1]!.distanceKm).toBeCloseTo(m.distanceKm, 12);
+    expect(c[c.length - 1]!.netEnergyKwh).toBeCloseTo(m.netEnergyKwh, 12);
+  });
+
+  it("starts at zero, never decreases in distance, and stays flat across the gap", () => {
+    const c = cumulativeTotals(samples, { gapThresholdS: 3 });
+    expect(c[0]).toEqual({ t: 0, distanceKm: 0, netEnergyKwh: 0 });
+    for (let i = 1; i < c.length; i++)
+      expect(c[i]!.distanceKm).toBeGreaterThanOrEqual(c[i - 1]!.distanceKm);
+    expect(c[4]!.distanceKm).toBe(c[3]!.distanceKm);
+  });
+
+  it("net energy falls during regen", () => {
+    const c = cumulativeTotals(samples, { gapThresholdS: 3 });
+    expect(c[3]!.netEnergyKwh).toBeLessThan(c[2]!.netEnergyKwh);
+  });
+
+  it("respects the window", () => {
+    const c = cumulativeTotals(samples, { window: { startS: 1, endS: 4 }, gapThresholdS: 3 });
+    expect(c.map((p) => p.t)).toEqual([1, 3, 4]);
+    expect(c[0]!.distanceKm).toBe(0);
   });
 });

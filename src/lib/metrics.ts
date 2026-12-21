@@ -140,6 +140,42 @@ export function computeRideMetrics(
   };
 }
 
+export interface CumulativePoint {
+  t: number;
+  distanceKm: number;
+  netEnergyKwh: number;
+}
+
+/**
+ * Running totals of distance and net energy at every sample in the window, built with the
+ * same trapezoid over the actual time step and the same gap rule as computeRideMetrics.
+ * The last point therefore equals that function's distanceKm and netEnergyKwh.
+ */
+export function cumulativeTotals(
+  allSamples: readonly Sample[],
+  opts: MetricsOptions = {},
+): CumulativePoint[] {
+  const samples = sliceWindow(allSamples, opts.window);
+  const gapThresholdS = opts.gapThresholdS ?? THRESHOLDS.gapFactor * medianDt(allSamples);
+  const out: CumulativePoint[] = [];
+  let distanceKm = 0;
+  let net = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const b = samples[i]!;
+    if (i > 0) {
+      const a = samples[i - 1]!;
+      const dt = b.t - a.t;
+      if (dt > 0 && dt <= gapThresholdS) {
+        const h = dt / 3600;
+        distanceKm += ((a.speedKmh + b.speedKmh) / 2) * h;
+        net += ((a.powerKw + b.powerKw) / 2) * h;
+      }
+    }
+    out.push({ t: b.t, distanceKm, netEnergyKwh: net });
+  }
+  return out;
+}
+
 export type SignalKey =
   "speedKmh" | "motorRpm" | "batteryTempC" | "voltageV" | "currentA" | "powerKw" | "socPct";
 

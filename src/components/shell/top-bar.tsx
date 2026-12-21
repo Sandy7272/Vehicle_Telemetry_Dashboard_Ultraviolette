@@ -1,6 +1,8 @@
 import { Fragment } from "react";
-import { Clock, FileDown, Menu, Upload } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { ChevronRight, Clock, FileDown, Menu, Upload } from "lucide-react";
 import { LiveControls, SavedViewsMenu } from "@/components/overview/live-and-views";
+import { PAGE_TITLES } from "@/components/shell/sidebar";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -62,13 +64,15 @@ export function RideSelect({ className, label = "Ride" }: { className?: string; 
   const current = rides.find((r) => r.id === selected);
   return (
     <Select value={selected ?? ""} onValueChange={selectRide} disabled={rides.length === 0}>
-      <SelectTrigger aria-label={label} className={cn("w-[124px]", className)}>
-        {/* The trigger shows the ride label only; the list also shows the scenario. */}
+      <SelectTrigger aria-label={label} className={cn("w-[200px]", className)}>
         <SelectValue placeholder="No ride">
           {current && (
-            <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-              {current.label}
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+              <span className="font-medium">{current.label}</span>
+              {current.scenario && (
+                <span className="truncate text-muted-foreground">{current.scenario}</span>
+              )}
             </span>
           )}
         </SelectValue>
@@ -104,9 +108,9 @@ export function TimeRangeSelect() {
         selectEvent(key.startsWith("ev:") ? key.slice(3) : null);
       }}
     >
-      <SelectTrigger aria-label="Time range" className="w-[176px]">
+      <SelectTrigger aria-label="Time range" className="w-[180px]">
         <span className="!flex min-w-0 items-center gap-2">
-          <Clock className="h-3.5 w-3.5 shrink-0 text-dim" aria-hidden="true" />
+          <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <SelectValue />
         </span>
       </SelectTrigger>
@@ -132,13 +136,50 @@ export function TimeRangeSelect() {
   );
 }
 
+function Breadcrumb() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const detail = path.startsWith("/events/");
+  const page = PAGE_TITLES[detail ? "/events" : path] ?? {
+    section: "Workspace",
+    title: "Not found",
+  };
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="hidden min-w-0 items-center gap-1.5 text-[13px] sm:flex"
+    >
+      {!detail && (
+        <>
+          <span className="shrink-0 text-dim">{page.section}</span>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-dim" aria-hidden="true" />
+        </>
+      )}
+      {detail ? (
+        <>
+          <Link to="/events" className="truncate text-muted-foreground hover:text-foreground">
+            {page.title}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-dim" aria-hidden="true" />
+          <span className="truncate font-medium text-foreground" aria-current="page">
+            Event detail
+          </span>
+        </>
+      ) : (
+        <span className="truncate font-medium text-foreground" aria-current="page">
+          {page.title}
+        </span>
+      )}
+    </nav>
+  );
+}
+
 export function TopBar({ onMenu }: { onMenu: () => void }) {
   const { ride } = useSelection();
   const status = useTelemetry((s) => s.status);
   const setUploadOpen = useTelemetry((s) => s.setUploadOpen);
   const setReportOpen = useTelemetry((s) => s.setReportOpen);
   return (
-    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur-sm md:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -148,46 +189,29 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
       >
         <Menu />
       </Button>
-      <nav
-        aria-label="Context"
-        className="flex min-w-0 items-center gap-2 text-[13px]"
-        aria-live="polite"
-      >
-        {ride ? (
-          <>
-            <span className="truncate font-medium text-foreground">{ride.label}</span>
-            {ride.scenario && (
-              <>
-                <span className="text-dim" aria-hidden="true">
-                  /
-                </span>
-                <span className="truncate text-muted-foreground">{ride.scenario}</span>
-              </>
-            )}
-          </>
-        ) : (
-          <span className="text-muted-foreground">
-            {status === "loading" ? "Loading data…" : "No ride loaded"}
-          </span>
-        )}
-      </nav>
-      <div className="ml-auto flex items-center gap-1">
-        <LiveControls />
-        <SavedViewsMenu />
-      </div>
-      <div className="hidden h-5 w-px bg-border md:block" aria-hidden="true" />
-      <div className="flex items-center gap-2">
-        <RideSelect />
-        <div className="hidden sm:block">
+      <Breadcrumb />
+      {status === "loading" && (
+        <span className="hidden text-[12px] text-dim md:inline" aria-live="polite">
+          Loading data…
+        </span>
+      )}
+      <div className="ml-auto flex min-w-0 items-center gap-2">
+        <div className="hidden items-center gap-1 md:flex">
+          <LiveControls />
+          <SavedViewsMenu />
+        </div>
+        <div className="hidden h-6 w-px bg-border md:block" aria-hidden="true" />
+        <RideSelect className="w-[168px] sm:w-[200px]" />
+        <div className="hidden lg:block">
           <TimeRangeSelect />
         </div>
-        <Button variant="ghost" onClick={() => setUploadOpen(true)} aria-label="Upload CSV">
+        <Button variant="outline" onClick={() => setUploadOpen(true)} aria-label="Upload CSV">
           <Upload />
-          <span className="hidden xl:inline">Upload</span>
+          <span className="hidden xl:inline">Upload CSV</span>
         </Button>
         <Button onClick={() => setReportOpen(true)} disabled={!ride} aria-label="Export report">
           <FileDown />
-          <span className="hidden md:inline">Export</span>
+          <span className="hidden lg:inline">Export Report</span>
         </Button>
       </div>
     </header>

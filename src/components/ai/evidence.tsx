@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { formatCall, type ToolCall, type ToolDisplay, type ToolResult } from "@/lib/ai/tools";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export function ResultView({
         {display.items.map((item) => (
           <li
             key={item.label}
-            className="grid grid-cols-[minmax(0,110px)_1fr_auto] items-center gap-2 text-[12px]"
+            className="grid grid-cols-[minmax(0,120px)_1fr_auto] items-center gap-3 text-[13px]"
           >
             <span
               className={cn(
@@ -28,12 +28,12 @@ export function ResultView({
             >
               {item.label}
             </span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+            <span className="h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
               <span
                 className="block h-full rounded-full"
                 style={{
                   width: `${Math.max(2, (Math.abs(item.value) / max) * 100)}%`,
-                  background: item.highlight ? "var(--foreground)" : "var(--text-dim)",
+                  background: item.highlight ? "var(--primary)" : "var(--text-dim)",
                 }}
               />
             </span>
@@ -51,11 +51,11 @@ export function ResultView({
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full text-[12px]">
+        <table className="w-full text-[13px]">
           <thead>
-            <tr className="border-b border-grid text-left text-dim">
+            <tr className="border-b border-border text-left text-[12px] text-dim">
               {display.columns.map((c) => (
-                <th key={c} className="py-1 pr-3 font-normal">
+                <th key={c} scope="col" className="py-1.5 pr-3 font-medium">
                   {c}
                 </th>
               ))}
@@ -63,12 +63,12 @@ export function ResultView({
           </thead>
           <tbody className="num">
             {rows.map((r, i) => (
-              <tr key={i} className="border-b border-grid last:border-0">
+              <tr key={i} className="border-b border-border/60 last:border-0">
                 {r.map((cell, j) => (
                   <td
                     key={j}
                     className={cn(
-                      "py-1 pr-3",
+                      "py-1.5 pr-3",
                       j === 0 ? "font-sans text-muted-foreground" : "text-foreground",
                     )}
                   >
@@ -81,7 +81,7 @@ export function ResultView({
         </table>
       </div>
       {(display.note || rows.length < display.rows.length) && (
-        <p className="mt-1.5 text-[11px] text-dim">
+        <p className="mt-2 text-[12px] text-dim">
           {display.note ??
             `${rows.length} of ${display.rows.length} rows shown; see the evidence panel.`}
         </p>
@@ -103,49 +103,42 @@ export function EvidencePanel({ calls }: { calls: readonly CallState[] }) {
         <p className="text-[13px] text-muted-foreground">This answer used no tool calls.</p>
       ) : (
         calls.map(({ call, result }, i) => (
-          <div key={call.id} className="rounded-md bg-background/70">
-            <div className="flex items-start gap-2 border-b border-grid px-3 py-2">
-              <span className="num mt-px text-[11px] text-dim">
+          <div key={call.id} className="rounded-lg border border-border bg-background/40">
+            <div className="flex items-start gap-2.5 border-b border-border px-3 py-2.5">
+              <span className="num mt-px text-[12px] text-dim">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <code className="num min-w-0 flex-1 break-words text-[12px] text-foreground">
+              <code className="num min-w-0 flex-1 break-words text-[12.5px] leading-5 text-foreground">
                 {formatCall(call)}
               </code>
               {result === null ? (
-                <Loader2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground"
-                  aria-label="Running"
-                />
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Running
+                </span>
+              ) : result.ok ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-ok">
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" /> OK
+                </span>
               ) : (
-                <span
-                  className="mt-1 inline-flex shrink-0 items-center gap-1.5 text-[11px] text-dim"
-                  role="img"
-                  aria-label={result.ok ? "Succeeded" : "Failed"}
-                >
-                  <span
-                    className={cn("h-2 w-2 rounded-full", result.ok ? "bg-ok" : "bg-danger")}
-                    aria-hidden="true"
-                  />
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-danger">
+                  <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" /> Failed
                 </span>
               )}
             </div>
-            <div className="space-y-2 px-3 py-2">
+            <div className="space-y-2.5 px-3 py-2.5">
               {result === null ? (
-                <p className="text-[12px] text-muted-foreground">Running {call.name}…</p>
+                <p className="text-[13px] text-muted-foreground">Running {call.name}…</p>
               ) : result.ok ? (
                 <ResultView display={result.display} />
               ) : (
-                <p className="text-[12px] text-foreground">
-                  <span className="text-muted-foreground">Failed: </span>
-                  {result.error}
-                </p>
+                <p className="text-[13px] text-foreground">{result.error}</p>
               )}
               {result && (
-                <details className="text-[11px]">
-                  <summary className="cursor-pointer text-dim hover:text-muted-foreground">
-                    Raw JSON sent back to the model
+                <details className="text-[12px]">
+                  <summary className="cursor-pointer text-dim transition-colors hover:text-muted-foreground">
+                    Raw JSON returned by the function
                   </summary>
-                  <pre className="num mt-1.5 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-surface p-2 text-[11px] leading-4 text-muted-foreground">
+                  <pre className="num mt-1.5 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-surface p-2.5 text-[11.5px] leading-4 text-muted-foreground">
                     {JSON.stringify(result.result, null, 2)}
                   </pre>
                 </details>
@@ -154,7 +147,7 @@ export function EvidencePanel({ calls }: { calls: readonly CallState[] }) {
           </div>
         ))
       )}
-      <p className="pt-1 text-[12px] text-dim">
+      <p className="pt-1 text-[12px] leading-5 text-dim">
         <span className="num text-muted-foreground">{ok}</span> successful tool call
         {ok === 1 ? "" : "s"}. Results come from deterministic data functions, not from the model.
       </p>

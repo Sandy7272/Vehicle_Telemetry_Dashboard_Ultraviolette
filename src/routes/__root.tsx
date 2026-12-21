@@ -13,26 +13,55 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/shell/app-shell";
+import { LogoMark } from "@/components/common/ui-kit";
+
+const BTN =
+  "inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-[14px] font-medium transition-colors duration-150";
+
+function FullScreenMessage(props: {
+  code?: string;
+  title: string;
+  message: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 text-center">
+        <span className="mx-auto flex w-fit items-center gap-2">
+          <LogoMark />
+          <span className="font-wordmark text-[13px] text-foreground">Motor Lab</span>
+        </span>
+        {props.code && <p className="num mt-6 text-[13px] text-dim">{props.code}</p>}
+        <h1
+          className={
+            props.code
+              ? "mt-1 text-[26px] font-semibold tracking-[-0.02em] text-foreground"
+              : "mt-6 text-[26px] font-semibold tracking-[-0.02em] text-foreground"
+          }
+        >
+          {props.title}
+        </h1>
+        <p className="mt-2 text-[14px] leading-5 text-muted-foreground">{props.message}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">{props.children}</div>
+      </div>
+    </div>
+  );
+}
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <p className="num text-[12px] text-dim">404</p>
-        <h1 className="mt-2 text-[18px] font-semibold text-foreground">Page not found</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex h-8 items-center justify-center rounded-md bg-surface-2 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go to ride overview
-          </Link>
-        </div>
-      </div>
-    </div>
+    <FullScreenMessage
+      code="404"
+      title="Page not found"
+      message="This page doesn't exist or has moved. Your loaded data is still in this browser tab."
+    >
+      <Link
+        to="/"
+        className={`${BTN} bg-primary font-semibold text-primary-foreground hover:bg-primary-hover`}
+      >
+        Go to Ride Overview
+      </Link>
+    </FullScreenMessage>
   );
 }
 
@@ -44,31 +73,27 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-[18px] font-semibold text-foreground">This page didn't load</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex h-8 items-center justify-center rounded-md bg-surface-2 px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex h-8 items-center justify-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
+    <FullScreenMessage
+      title="This page didn't load"
+      message="Something went wrong while rendering it. Try again, or go back to the overview."
+    >
+      <button
+        type="button"
+        onClick={() => {
+          router.invalidate();
+          reset();
+        }}
+        className={`${BTN} bg-primary font-semibold text-primary-foreground hover:bg-primary-hover`}
+      >
+        Try again
+      </button>
+      <a
+        href="/"
+        className={`${BTN} border border-border-strong bg-surface text-foreground hover:bg-surface-2`}
+      >
+        Go to Ride Overview
+      </a>
+    </FullScreenMessage>
   );
 }
 
@@ -86,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Explore recorded electric-motorcycle ride telemetry: synchronized charts, rule-based events, ride comparison, map replay and a grounded AI assistant. Synthetic data demo.",
       },
-      { name: "theme-color", content: "#050505" },
+      { name: "theme-color", content: "#0b1017" },
       { property: "og:title", content: "Motor Lab · Telemetry Explorer" },
       {
         property: "og:description",
@@ -101,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",

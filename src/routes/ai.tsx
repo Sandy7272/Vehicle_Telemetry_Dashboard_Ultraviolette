@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowUp, Copy, CornerDownLeft, LineChart, Loader2, Siren } from "lucide-react";
+import {
+  ArrowUp,
+  Check,
+  Copy,
+  CornerDownLeft,
+  Database,
+  FileSearch,
+  LineChart,
+  Loader2,
+  MessagesSquare,
+  Siren,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { CallState, EvidencePanel, ResultView } from "@/components/ai/evidence";
-import { DataGate, PageHeader } from "@/components/common/ui-kit";
+import { DataGate, Kbd, MetaChip, PageHeader, StatusBadge } from "@/components/common/ui-kit";
 import { AI_INPUT_ID } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,7 +59,7 @@ export const Route = createFileRoute("/ai")({
     if (s["to"] !== undefined && Number.isFinite(to)) out.to = to;
     return out;
   },
-  head: () => ({ meta: [{ title: "AI analysis · Motor Lab · Telemetry Explorer" }] }),
+  head: () => ({ meta: [{ title: "AI Analysis · Motor Lab · Vehicle Telemetry" }] }),
   component: () => (
     <DataGate>
       <AiPage />
@@ -294,17 +306,20 @@ function AiPage() {
     return null;
   };
 
+  const panel =
+    "flex flex-col overflow-hidden rounded-xl border border-border bg-surface xl:h-[calc(100dvh-300px)] xl:min-h-[520px]";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
-        title="AI analysis"
-        sub="Numbers come from analysis functions; the model only chooses which to call."
+        title="AI Analysis"
+        description="Ask questions about the loaded telemetry. The model only chooses which analysis functions to run; every number comes from those functions."
         actions={
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <AgentStatus mode={mode} available={agentAvailable} />
             <label
               className={cn(
-                "flex items-center gap-2 text-[12px] text-muted-foreground",
+                "flex items-center gap-2 text-[13px] text-muted-foreground",
                 !agentAvailable && "opacity-60",
               )}
               title={agentAvailable ? undefined : "No AI agent is configured on the server"}
@@ -321,56 +336,76 @@ function AiPage() {
         }
       />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section
-          className="flex h-[640px] min-h-[520px] flex-col rounded-md border border-border bg-surface xl:h-[calc(100vh-196px)]"
-          aria-label="Conversation"
+      <div
+        className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center"
+        role="group"
+        aria-label="Question scope"
+      >
+        <span className="caption mr-1">Scope</span>
+        <MetaChip icon={Database} title="Dataset in use">
+          {sourceName ?? "Loaded data"} · {rides.length} ride{rides.length === 1 ? "" : "s"}
+        </MetaChip>
+        <Select value={scopeRide} onValueChange={setScopeRide}>
+          <SelectTrigger className="w-full sm:w-[200px]" aria-label="Ride scope">
+            <span className="!flex min-w-0 items-center gap-1.5">
+              <span className="text-dim">Ride</span>
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All rides</SelectItem>
+            {rides.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={scopeWindow ? "custom" : "whole"}
+          onValueChange={(v) =>
+            setScopeWindow(
+              v === "first5" ? { startS: 0, endS: 300 } : v === "whole" ? null : scopeWindow,
+            )
+          }
         >
-          <header className="flex min-h-10 flex-wrap items-center gap-2 border-b border-grid px-4 py-2">
-            <h2 className="mr-auto text-[12px] font-semibold leading-4 text-foreground">
-              Conversation
-            </h2>
-            <span className="text-[12px] text-muted-foreground">Scope</span>
-            <Select value={scopeRide} onValueChange={setScopeRide}>
-              <SelectTrigger className="h-7 w-[128px] text-[12px]" aria-label="Ride scope">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All rides</SelectItem>
-                {rides.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={scopeWindow ? "custom" : "whole"}
-              onValueChange={(v) =>
-                setScopeWindow(
-                  v === "first5" ? { startS: 0, endS: 300 } : v === "whole" ? null : scopeWindow,
-                )
-              }
-            >
-              <SelectTrigger className="h-7 w-[150px] text-[12px]" aria-label="Time window scope">
-                <SelectValue>
-                  {scopeWindow ? (
-                    <span className="num">{fmtWindow(scopeWindow.startS, scopeWindow.endS)}</span>
-                  ) : (
-                    "Whole ride(s)"
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="whole">Whole ride(s)</SelectItem>
-                <SelectItem value="first5">First 5 min (00:00–05:00)</SelectItem>
-                {scopeWindow && (
-                  <SelectItem value="custom">
-                    {fmtWindow(scopeWindow.startS, scopeWindow.endS)}
-                  </SelectItem>
+          <SelectTrigger className="w-full sm:w-[230px]" aria-label="Time window scope">
+            <span className="!flex min-w-0 items-center gap-1.5">
+              <span className="text-dim">Window</span>
+              <SelectValue>
+                {scopeWindow ? (
+                  <span className="num">{fmtWindow(scopeWindow.startS, scopeWindow.endS)}</span>
+                ) : (
+                  "Whole ride"
                 )}
-              </SelectContent>
-            </Select>
+              </SelectValue>
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="whole">Whole ride</SelectItem>
+            <SelectItem value="first5">First 5 min (00:00–05:00)</SelectItem>
+            {scopeWindow && (
+              <SelectItem value="custom">
+                {fmtWindow(scopeWindow.startS, scopeWindow.endS)}
+              </SelectItem>
+            )}
+          </SelectContent>
+        </Select>
+        <span className="text-[12px] text-dim sm:ml-auto">
+          Questions run against this scope unless they name another ride.
+        </span>
+      </div>
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]">
+        <section className={cn(panel, "h-[620px]")} aria-label="Conversation">
+          <header className="flex min-h-12 items-center gap-2.5 border-b border-border px-4 py-2.5">
+            <MessagesSquare className="h-4 w-4 text-dim" aria-hidden="true" />
+            <h2 className="text-[16px] font-semibold leading-6 text-foreground">Conversation</h2>
+            {turns.length > 0 && (
+              <span className="ml-auto text-[12.5px] tabular-nums text-dim">
+                {turns.length} question{turns.length === 1 ? "" : "s"}
+              </span>
+            )}
           </header>
 
           <div
@@ -379,50 +414,53 @@ function AiPage() {
             aria-live="polite"
           >
             {turns.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center">
-                <div className="w-full max-w-[460px]">
-                  <p className="text-[13px] text-foreground">
-                    Ask about rides, events, energy or temperature.
-                  </p>
-                  <p className="mt-1 text-[13px] text-muted-foreground">
-                    Every number in an answer is computed by a tool call that you can inspect in the
-                    evidence panel.
-                  </p>
-                  <p className="mb-1.5 mt-5 text-[12px] text-dim">Suggested questions</p>
-                  <ul className="space-y-1">
-                    {SUPPORTED_QUESTIONS.map((q) => (
-                      <li key={q}>
-                        <button
-                          type="button"
-                          disabled={busy || mode === "checking"}
-                          onClick={() => void ask(q)}
-                          className="group flex h-9 w-full items-center gap-3 rounded-md border border-border px-3 text-left text-[13px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
-                        >
-                          <span className="min-w-0 flex-1 truncate">{q}</span>
-                          <CornerDownLeft
-                            className="h-3.5 w-3.5 shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-100"
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              <div className="mx-auto flex h-full w-full max-w-[560px] flex-col justify-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-4 text-[16px] font-semibold text-foreground">
+                  Ask about rides, events, energy or temperature
+                </p>
+                <p className="mt-1 text-[14px] leading-5 text-muted-foreground">
+                  Every number in an answer is computed by a function call you can inspect in the
+                  evidence panel.
+                </p>
+                <p className="caption mb-2 mt-6">Suggested questions</p>
+                <ul className="grid gap-1.5">
+                  {SUPPORTED_QUESTIONS.map((q) => (
+                    <li key={q}>
+                      <button
+                        type="button"
+                        disabled={busy || mode === "checking"}
+                        onClick={() => void ask(q)}
+                        className="group flex min-h-10 w-full items-center gap-3 rounded-lg border border-border bg-background/30 px-3 py-2 text-left text-[14px] text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
+                      >
+                        <span className="min-w-0 flex-1">{q}</span>
+                        <CornerDownLeft
+                          className="h-4 w-4 shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-100"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 {turns.map((t) => (
-                  <div key={t.id} className="space-y-2">
+                  <div key={t.id} className="space-y-2.5">
                     <div className="flex flex-col items-end">
-                      <p className="max-w-[80%] rounded-md bg-surface-2 px-3 py-2 text-[13px] text-foreground">
+                      <p className="max-w-[85%] rounded-lg rounded-br-sm bg-surface-3 px-3.5 py-2.5 text-[14px] leading-5 text-foreground">
                         {t.question}
                       </p>
-                      <span className="num mt-1 text-[11px] text-dim">{t.scopeText}</span>
+                      <span className="num mt-1 text-[11.5px] text-dim">{t.scopeText}</span>
                     </div>
                     <div
                       className={cn(
-                        "-mx-2 cursor-pointer rounded-md px-2 py-2 transition-colors",
-                        current?.id === t.id ? "bg-surface-2/50" : "hover:bg-surface-2/30",
+                        "cursor-pointer rounded-lg border px-3.5 py-3 transition-colors duration-150",
+                        current?.id === t.id
+                          ? "border-primary/40 bg-surface-2/50"
+                          : "border-transparent hover:bg-surface-2/30",
                       )}
                       onClick={() => setSelected(t.id)}
                       role="button"
@@ -436,34 +474,46 @@ function AiPage() {
                       }}
                       aria-label="Show the evidence for this answer"
                     >
-                      <div className="flex items-center gap-2 text-[12px]">
-                        <span className="font-medium text-muted-foreground">Assistant</span>
+                      <div className="flex items-center gap-2 text-[12.5px]">
+                        <span className="flex h-5 w-5 items-center justify-center rounded bg-primary/10 text-primary">
+                          <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        </span>
+                        <span className="font-medium text-foreground">Analysis</span>
                         <span className="text-dim">
-                          {t.mode === "agent" ? "Agent · tool calling" : "Deterministic"}
+                          {t.mode === "agent" ? "Agent · function calling" : "Deterministic"}
                         </span>
                         {current?.id === t.id && t.calls.length > 0 && (
-                          <span className="ml-auto text-[11px] text-dim">Evidence shown →</span>
+                          <span className="ml-auto hidden text-[12px] text-primary xl:inline">
+                            Evidence shown →
+                          </span>
                         )}
                       </div>
                       {t.status === "running" && t.answer === "" ? (
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                           {t.calls.length === 0
                             ? t.mode === "agent"
-                              ? "Choosing tools…"
+                              ? "Choosing functions…"
                               : "Matching the question…"
                             : t.calls.map((c) => (
                                 <span
                                   key={c.call.id}
-                                  className="num rounded bg-surface-2 px-1.5 py-0.5 text-[11px]"
+                                  className="num inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[12px]"
                                 >
-                                  {c.result ? "✓" : "Running"} {c.call.name}
-                                  {c.result ? "" : "…"}
+                                  {c.result ? (
+                                    <Check className="h-3 w-3 text-ok" aria-label="Done" />
+                                  ) : (
+                                    <Loader2
+                                      className="h-3 w-3 animate-spin"
+                                      aria-label="Running"
+                                    />
+                                  )}
+                                  {c.call.name}
                                 </span>
                               ))}
                         </div>
                       ) : t.status === "error" ? (
-                        <p className="mt-1.5 flex items-start gap-2 text-[13px] text-foreground">
+                        <p className="mt-2 flex items-start gap-2 text-[14px] text-foreground">
                           <span
                             className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-danger"
                             aria-hidden="true"
@@ -474,16 +524,16 @@ function AiPage() {
                           </span>
                         </p>
                       ) : (
-                        <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
+                        <p className="mt-2 whitespace-pre-wrap text-[14px] leading-6 text-foreground">
                           {t.answer}
                           {t.status === "running" && (
-                            <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-muted-foreground align-middle" />
+                            <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-muted-foreground align-middle" />
                           )}
                         </p>
                       )}
                       {t.status === "done" &&
                         t.calls.some((c) => c.result?.ok && c.result.display.kind !== "none") && (
-                          <div className="mt-3 rounded-md bg-background/60 px-3 py-2.5">
+                          <div className="mt-3 rounded-lg border border-border bg-background/40 px-3 py-3">
                             <ResultView
                               display={
                                 t.calls.find(
@@ -495,31 +545,29 @@ function AiPage() {
                           </div>
                         )}
                       {t.status === "done" && (
-                        <div className="mt-2 space-y-1">
+                        <div className="mt-2.5 space-y-1.5">
                           {t.source && (
-                            <div className="num text-[11px] text-dim">
+                            <div className="num text-[12px] text-dim">
                               Source: {t.source.replaceAll(" / ", " · ")}
                             </div>
                           )}
                           {t.grounding && <GroundingNote g={t.grounding} />}
                           <div
-                            className="-ml-2 flex flex-wrap gap-0.5 pt-1"
+                            className="-ml-2 flex flex-wrap gap-1 pt-1"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 px-2 text-[12px]"
+                              size="xs"
                               onClick={() => openInChart(t)}
                               disabled={t.calls.length === 0}
                             >
-                              <LineChart /> Open in chart
+                              <LineChart /> Open in telemetry
                             </Button>
                             {eventOf(t) && (
                               <Button
                                 variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-[12px]"
+                                size="xs"
                                 onClick={() =>
                                   void navigate({
                                     to: "/events/$eventId",
@@ -532,21 +580,20 @@ function AiPage() {
                             )}
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 px-2 text-[12px]"
+                              size="xs"
                               onClick={async () => {
-                                const text = `${t.question}\n\n${t.answer}\n\nSource: ${t.source}\nTool calls:\n${t.calls
+                                const text = `${t.question}\n\n${t.answer}\n\nSource: ${t.source}\nFunction calls:\n${t.calls
                                   .map((c) => `- ${c.call.name}(${JSON.stringify(c.call.args)})`)
                                   .join("\n")}`;
                                 try {
                                   await navigator.clipboard.writeText(text);
-                                  toast.success("Analysis copied.");
+                                  toast.success("Result copied.");
                                 } catch {
                                   toast.error("The clipboard is not available.");
                                 }
                               }}
                             >
-                              <Copy /> Copy
+                              <Copy /> Copy result
                             </Button>
                           </div>
                         </div>
@@ -558,7 +605,7 @@ function AiPage() {
             )}
           </div>
 
-          <div className="border-t border-grid px-4 py-3">
+          <div className="border-t border-border bg-surface px-4 py-3">
             <form
               className="relative"
               onSubmit={(e) => {
@@ -578,48 +625,47 @@ function AiPage() {
                   }
                 }}
                 placeholder="Ask about the loaded rides…"
-                className="min-h-9 resize-none border-0 bg-surface-2 py-2 pl-3 pr-11 leading-5"
+                className="min-h-11 resize-none bg-background/40 py-2.5 pl-3.5 pr-12 text-[14px] leading-5"
                 rows={1}
                 maxLength={500}
                 aria-label="Question"
               />
               <Button
                 type="submit"
-                variant="secondary"
                 size="icon-sm"
-                className="absolute bottom-1 right-1 bg-accent hover:bg-border-strong disabled:bg-transparent"
+                className="absolute bottom-1.5 right-1.5"
                 disabled={busy || !input.trim() || mode === "checking"}
                 aria-label="Send"
               >
                 {busy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
               </Button>
             </form>
-            <div className="mt-1.5 flex justify-between text-[11px] text-dim">
+            <div className="mt-2 flex justify-between text-[12px] text-dim">
               <span>Enter to send · Shift+Enter for a new line</span>
               <span className="hidden sm:inline">
-                Press <kbd className="num rounded bg-surface-2 px-1 text-muted-foreground">/</kbd>{" "}
-                to focus
+                Press <Kbd>/</Kbd> to focus
               </span>
             </div>
           </div>
         </section>
 
         <section
-          className="flex min-h-[320px] flex-col rounded-md border border-border bg-surface xl:sticky xl:top-[72px] xl:h-[calc(100vh-196px)] xl:min-h-[520px]"
+          className={cn(panel, "min-h-[360px] xl:sticky xl:top-[72px]")}
           aria-label="Evidence"
         >
-          <header className="flex min-h-10 items-center justify-between gap-2 border-b border-grid px-4 py-2">
-            <h2 className="text-[12px] font-semibold leading-4 text-foreground">Evidence</h2>
+          <header className="flex min-h-12 items-center gap-2.5 border-b border-border px-4 py-2.5">
+            <FileSearch className="h-4 w-4 text-dim" aria-hidden="true" />
+            <h2 className="text-[16px] font-semibold leading-6 text-foreground">Evidence</h2>
             {current && (
-              <span className="num text-[12px] text-dim">
-                {current.calls.length} tool call{current.calls.length === 1 ? "" : "s"}
+              <span className="ml-auto text-[12.5px] tabular-nums text-dim">
+                {current.calls.length} function call{current.calls.length === 1 ? "" : "s"}
               </span>
             )}
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             {current ? (
               <>
-                <p className="mb-3 text-[12px] text-muted-foreground">
+                <p className="mb-3 text-[13px] text-muted-foreground">
                   For <span className="text-foreground">“{current.question}”</span>
                 </p>
                 <EvidencePanel calls={current.calls} />
@@ -637,49 +683,41 @@ function AiPage() {
 function AgentStatus({ mode, available }: { mode: Mode; available: boolean }) {
   if (mode === "checking") {
     return (
-      <span className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-dim" aria-hidden="true" />
+      <StatusBadge tone="neutral" className="[&>span:first-child]:animate-pulse">
         Checking agent…
-      </span>
+      </StatusBadge>
     );
   }
   return available ? (
-    <span className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
-      <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
-      Agent connected
-    </span>
+    <StatusBadge tone="success">Agent connected</StatusBadge>
   ) : (
-    <span
-      className="inline-flex items-center gap-2 text-[12px] text-muted-foreground"
-      title="Questions are matched to fixed query patterns instead"
-    >
-      <span className="h-2 w-2 rounded-full bg-warn" aria-hidden="true" />
-      No agent connected
-    </span>
+    <StatusBadge tone="warning" title="Questions are matched to fixed query patterns instead">
+      No agent · deterministic
+    </StatusBadge>
   );
 }
 
-/** What the evidence panel will hold, with a faint example of a tool call card. */
+/** What the evidence panel will hold, with a faint example of a function call card. */
 function EvidenceEmpty() {
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-muted-foreground">
-        Each answer is built from tool calls. They appear here with their inputs, the result they
-        returned and the raw JSON, so every number can be checked.
+      <p className="text-[14px] leading-5 text-muted-foreground">
+        Each answer is built from function calls. They appear here with their inputs, the result
+        they returned and the raw JSON, so every number can be checked.
       </p>
       <div aria-hidden="true" className="space-y-2 opacity-50">
         {[0.62, 0.48].map((w, i) => (
-          <div key={i} className="rounded-md bg-background/70">
-            <div className="flex items-center gap-2 border-b border-grid px-3 py-2">
-              <span className="num text-[11px] text-dim">{String(i + 1).padStart(2, "0")}</span>
-              <span className="h-2 rounded-full bg-surface-2" style={{ width: `${w * 100}%` }} />
-              <span className="ml-auto h-2 w-2 rounded-full bg-surface-2" />
+          <div key={i} className="rounded-lg border border-border bg-background/40">
+            <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+              <span className="num text-[12px] text-dim">{String(i + 1).padStart(2, "0")}</span>
+              <span className="h-2 rounded-full bg-surface-3" style={{ width: `${w * 100}%` }} />
+              <span className="ml-auto h-2 w-6 rounded-full bg-surface-3" />
             </div>
-            <div className="space-y-2 px-3 py-2.5">
+            <div className="space-y-2 px-3 py-3">
               {[0.8, 0.55, 0.35].map((b) => (
                 <div key={b} className="flex items-center gap-2">
-                  <span className="h-2 w-12 rounded-full bg-surface-2" />
-                  <span className="h-2 rounded-full bg-surface-2" style={{ width: `${b * 60}%` }} />
+                  <span className="h-2 w-14 rounded-full bg-surface-3" />
+                  <span className="h-2 rounded-full bg-surface-3" style={{ width: `${b * 60}%` }} />
                 </div>
               ))}
             </div>
@@ -693,14 +731,14 @@ function EvidenceEmpty() {
 function GroundingNote({ g }: { g: GroundingReport }) {
   if (g.checked === 0) return null;
   return g.untraced.length === 0 ? (
-    <div className="flex items-center gap-1.5 text-[11px] text-dim">
-      <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
-      All {g.checked} numbers trace back to tool results.
+    <div className="flex items-center gap-1.5 text-[12px] text-dim">
+      <Check className="h-3.5 w-3.5 text-ok" aria-hidden="true" />
+      All {g.checked} numbers trace back to function results.
     </div>
   ) : (
-    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
       <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
-      Not found in any tool result: {g.untraced.join(", ")}. Treat with care.
+      Not found in any function result: {g.untraced.join(", ")}. Treat with care.
     </div>
   );
 }

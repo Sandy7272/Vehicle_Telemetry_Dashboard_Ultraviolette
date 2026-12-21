@@ -63,14 +63,15 @@ export function ChartStack(props: {
       {signals.map((k, i) => {
         const d = SIGNALS[k];
         return (
-          <div key={k} className={cn(i > 0 && "border-t border-grid")}>
-            <div className="flex h-5 items-center gap-2 pl-10 pr-2 pt-1 text-[12px]">
+          <div key={k} className={cn("pt-2", i > 0 && "border-t border-border/60")}>
+            <div className="flex h-6 items-center gap-2 pl-[52px] pr-4 text-[13px]">
+              <LineKey color={d.color} />
               <span className="font-medium text-foreground">{d.label}</span>
-              <span className="text-dim">· {d.unit}</span>
+              <span className="text-dim">{d.unit}</span>
               {k === "powerKw" && (
-                <span className="text-[11px] text-dim">(+ discharge, − regen)</span>
+                <span className="hidden text-[12px] text-dim sm:inline">+ discharge · − regen</span>
               )}
-              <span className="num ml-auto text-foreground">
+              <span className="num ml-auto font-medium text-foreground">
                 {s ? fmtNum(s[k], d.digits) : <span className="text-dim">—</span>}
               </span>
             </div>
@@ -95,15 +96,15 @@ export function ChartStack(props: {
       })}
       {s && (
         <div
-          className="pointer-events-none absolute top-7 z-10 w-[220px] rounded-md border border-border bg-surface-2/95 px-3 py-2 shadow-xl backdrop-blur-sm"
+          className="pointer-events-none absolute top-9 z-10 w-[232px] rounded-lg border border-border-strong bg-surface-2/95 px-3 py-2.5 shadow-[var(--shadow-pop)] backdrop-blur-sm"
           style={{
             left: cursorLeftCss(s.t, window),
-            transform: f > 0.6 ? "translateX(calc(-100% - 14px))" : "translateX(14px)",
+            transform: f > 0.6 ? "translateX(calc(-100% - 16px))" : "translateX(16px)",
           }}
         >
-          <div className="num pb-1 text-[12px] text-foreground">{fmtTime(s.t)}</div>
+          <div className="num pb-1 text-[13px] font-medium text-foreground">{fmtTime(s.t)}</div>
           {signals.map((k) => (
-            <div key={k} className="mt-0.5 flex items-center gap-2 text-[12px]">
+            <div key={k} className="mt-1 flex items-center gap-2 text-[12.5px]">
               <LineKey color={SIGNALS[k].color} />
               <span className="flex-1 truncate text-muted-foreground">{SIGNALS[k].label}</span>
               <span className="text-foreground">
