@@ -1,6 +1,5 @@
 import { Fragment } from "react";
 import { Clock, FileDown, Menu, Upload } from "lucide-react";
-import { Tag } from "@/components/common/ui-kit";
 import { LiveControls, SavedViewsMenu } from "@/components/overview/live-and-views";
 import { Button } from "@/components/ui/button";
 import {
@@ -156,7 +155,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
       >
         {ride ? (
           <>
-            <span className="font-wordmark truncate text-[11px] text-foreground">{ride.label}</span>
+            <span className="truncate font-medium text-foreground">{ride.label}</span>
             {ride.scenario && (
               <>
                 <span className="text-dim" aria-hidden="true">
@@ -172,10 +171,6 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
           </span>
         )}
       </nav>
-      <Tag className="hidden shrink-0 border-border-strong md:inline-flex">
-        Synthetic data demo
-        <span className="hidden text-dim 2xl:inline">&nbsp;· Not an official product</span>
-      </Tag>
       <div className="ml-auto flex items-center gap-1">
         <LiveControls />
         <SavedViewsMenu />

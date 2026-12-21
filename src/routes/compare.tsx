@@ -97,7 +97,7 @@ function ComparePage() {
     <div className="space-y-4">
       <PageHeader
         title="Compare rides"
-        sub="Metrics side by side and signals overlaid on elapsed time. Deltas use unrounded values."
+        sub="B − A from unrounded values, aligned on elapsed time"
       />
       <div className="flex flex-wrap items-center gap-2">
         <RidePicker label="A" color={COLOR_A} value={aId} onChange={setA} rides={rides} />
@@ -328,7 +328,7 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
     <Panel
       title={
         <div className="flex items-center gap-3">
-          <h2 className="font-wordmark text-[10px] leading-4 text-foreground">Overlaid signals</h2>
+          <h2 className="text-[12px] font-semibold leading-4 text-foreground">Overlaid signals</h2>
           <span className="text-[12px] text-dim">aligned by elapsed time</span>
         </div>
       }

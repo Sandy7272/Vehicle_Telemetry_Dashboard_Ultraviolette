@@ -145,7 +145,7 @@ function MethodologyPage() {
     <div className="space-y-4">
       <PageHeader
         title="Methodology"
-        sub="How every number in this app is computed. The same pure functions feed the KPIs, charts, comparison, report and AI tools."
+        sub="One set of tested functions behind the KPIs, charts, comparison, report and AI tools"
       />
       <div className="grid gap-4 xl:grid-cols-2">
         <Block title="Integration method">

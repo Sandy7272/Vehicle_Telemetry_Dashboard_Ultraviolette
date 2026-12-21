@@ -82,7 +82,7 @@ function EventsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Events"
-        sub={`${events.length} event${events.length === 1 ? "" : "s"} across ${rides.length} ride${rides.length === 1 ? "" : "s"}, from fixed rules. The file's event_label column is never used for detection.`}
+        sub={`${events.length} event${events.length === 1 ? "" : "s"} across ${rides.length} ride${rides.length === 1 ? "" : "s"}`}
       />
       <div className="flex flex-wrap items-center gap-2">
         <Filter

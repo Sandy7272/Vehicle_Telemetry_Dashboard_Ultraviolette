@@ -65,8 +65,8 @@ About five minutes, in this order:
    The summary shows 7 rejected rows, each with its line number and reason,
    plus a gap, an unsorted ride and a GPS dropout. Click **Load anyway**:
    nothing is dropped silently.
-2. **Load the demo.** Click the data-warnings row under _Data source_ at the
-   bottom of the sidebar, then **Load demo data**.
+2. **Load the demo.** Click the file name in the status bar at the bottom of the
+   window, then **Load demo data**.
 3. **Open the temperature event.** Go to **Events** and open Ride C ·
    `TEMP_HIGH`. Peak 57.9 °C at 08:11, the rule that fired, and the
    ground-truth label the detector never read.
@@ -116,32 +116,36 @@ ones), **saved views** that can be shared as a URL
 
 ## Design
 
-The UI follows the conventions of engineering tools such as Foxglove Studio and
-Grafana: dense, quiet and data first.
+The UI is laid out like an analysis workstation (MoTeC i2, Foxglove, an IDE)
+rather than a dashboard template: dense, quiet and data first.
 
-- **Colour.** Background `#0E0F11`, panels `#15171A`, raised `#1C1F23`,
-  borders `#26292E` used sparingly. Red `#E3001B` is reserved for the active nav
-  indicator, the one primary button (Export), the selected ride and event bands
-  on charts. Status colours (critical `#F04438`, warning `#F79009`, ok `#12B76A`)
-  only mark status, as 8px dots or lightly tinted tags. KPI values are always
-  neutral.
-- **Type.** Inter for all UI text, in sentence case. JetBrains Mono with tabular
-  figures for numbers, timestamps and tool calls. The wide display face is used
-  only for the small "Motor Lab" wordmark.
-- **Charts.** Stacked 140px panels with a 20px header (signal and unit on the
-  left, value at the cursor on the right), 1.5px lines, faint gridlines, one
-  shared crosshair and tooltip, event bands as an 8% red tint with a thin top
-  marker, and the demo temperature limit as a thin dashed amber line. The series
-  colours were checked for colour-vision deficiency on the panel background.
+- **Layout.** Panes with hairline borders and 36px title bars, a compact view
+  header instead of a page title block, an icon sidebar, and a 24px status bar
+  with the data source and its health, the cursor time, the selected window and
+  the synthetic-data notice. The overview has an "At cursor" pane listing every
+  channel's value at the shared cursor.
+- **Colour.** Graphite canvas `#0C0D0F`, panes `#111316`, raised `#1A1C20`,
+  hairlines `#24272C`. Red `#E3001B` is reserved for the active nav marker, the
+  one primary button (Export), the selected ride and event bands on charts.
+  Status colours (critical `#F04438`, warning `#F79009`, ok `#12B76A`) only
+  mark status, as small dots or lightly tinted tags. KPI values stay neutral.
+- **Type.** IBM Plex Sans for UI text in sentence case, IBM Plex Mono with
+  tabular figures for numbers, timestamps and tool calls. No letter-spaced
+  capitals, no display face.
+- **Charts.** Stacked channels with the value at the cursor in each header,
+  1.5px lines, faint gridlines, one shared crosshair, event bands as an 8% red
+  tint with a thin top marker, and the demo temperature limit as a dashed amber
+  line. The series colours were checked for colour-vision deficiency.
 - **Focus.** Every focusable control shows a 2px red outline when reached with
   the keyboard, and none after a mouse or touch interaction (for example when a
   dropdown hands focus back to its trigger). The last input type is kept as
   `data-input-modality` on `<html>` by `src/hooks/use-input-modality.ts`.
   Dialogs and drawers return focus to the control that opened them.
 
-Tokens live in `src/styles.css`; shared pieces (panel, KPI strip, severity dot,
+Tokens live in `src/styles.css`; shared pieces (pane, KPI strip, severity dot,
 segmented control, empty state, skeleton) are in
-`src/components/common/ui-kit.tsx`.
+`src/components/common/ui-kit.tsx`, and the status bar in
+`src/components/shell/status-bar.tsx`.
 
 ## Architecture
 

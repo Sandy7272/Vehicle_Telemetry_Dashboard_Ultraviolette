@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { DataQualityDrawer } from "@/components/shell/data-quality";
 import { ReportDialog } from "@/components/shell/report-dialog";
 import { SidebarContent } from "@/components/shell/sidebar";
+import { StatusBar } from "@/components/shell/status-bar";
 import { TopBar } from "@/components/shell/top-bar";
 import { UploadDialog } from "@/components/shell/upload-dialog";
 import { useInputModality } from "@/hooks/use-input-modality";
@@ -143,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="flex min-h-screen bg-background text-foreground">
-        <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 border-r border-border lg:block">
+        <aside className="sticky top-0 hidden h-screen w-[208px] shrink-0 border-r border-border lg:block">
           <SidebarContent onShortcuts={() => setHelpOpen(true)} />
         </aside>
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
@@ -160,13 +161,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Sheet>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onMenu={() => setNavOpen(true)} />
-          <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
+          <main id="main" className="min-w-0 flex-1 p-4">
             {children}
           </main>
-          <footer className="px-4 pb-4 text-[12px] text-dim md:px-6">
-            Synthetic demo data. Not an official product of any manufacturer; thresholds are
-            fictional.
-          </footer>
+          <StatusBar />
         </div>
       </div>
       <DataQualityDrawer />
