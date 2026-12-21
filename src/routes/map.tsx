@@ -132,7 +132,7 @@ function MapPage() {
       />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="overflow-hidden rounded-md bg-surface">
+        <div className="overflow-hidden rounded-md border border-border bg-surface">
           <div className="relative h-[460px]">
             {mounted ? (
               <Suspense fallback={<div className="h-full w-full animate-pulse bg-surface" />}>
@@ -149,7 +149,7 @@ function MapPage() {
             ) : (
               <div className="h-full w-full bg-surface" aria-busy="true" />
             )}
-            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-md bg-surface/95 px-3 py-2 shadow-lg">
+            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-md border border-border bg-surface/95 px-3 py-2">
               <div className="text-[12px] font-medium text-foreground">
                 {legend.label}
                 <Unit>{legend.unit}</Unit>

@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Explore recorded electric-motorcycle ride telemetry: synchronized charts, rule-based events, ride comparison, map replay and a grounded AI assistant. Synthetic data demo.",
       },
-      { name: "theme-color", content: "#0e0f11" },
+      { name: "theme-color", content: "#050505" },
       { property: "og:title", content: "Motor Lab · Telemetry Explorer" },
       {
         property: "og:description",

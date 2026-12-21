@@ -45,7 +45,7 @@ function Stat({
 }
 
 function SubTitle({ children }: { children: ReactNode }) {
-  return <h3 className="mb-2 text-[13px] font-semibold text-foreground">{children}</h3>;
+  return <h3 className="font-wordmark mb-2 text-[10px] leading-4 text-foreground">{children}</h3>;
 }
 
 /** The validation result of one file. Shared by the drawer and the upload dialog. */

@@ -139,7 +139,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
   const setUploadOpen = useTelemetry((s) => s.setUploadOpen);
   const setReportOpen = useTelemetry((s) => s.setReportOpen);
   return (
-    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:px-6">
+    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -156,7 +156,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
       >
         {ride ? (
           <>
-            <span className="truncate font-medium text-foreground">{ride.label}</span>
+            <span className="font-wordmark truncate text-[11px] text-foreground">{ride.label}</span>
             {ride.scenario && (
               <>
                 <span className="text-dim" aria-hidden="true">
@@ -172,7 +172,10 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
           </span>
         )}
       </nav>
-      <Tag className="hidden xl:inline-flex">Synthetic demo data</Tag>
+      <Tag className="hidden shrink-0 border-border-strong md:inline-flex">
+        Synthetic data demo
+        <span className="hidden text-dim 2xl:inline">&nbsp;· Not an official product</span>
+      </Tag>
       <div className="ml-auto flex items-center gap-1">
         <LiveControls />
         <SavedViewsMenu />

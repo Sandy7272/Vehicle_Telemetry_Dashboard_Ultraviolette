@@ -260,7 +260,7 @@ export default function RouteMap(props: {
           <CircleMarker
             center={[marker.lat, marker.lon]}
             radius={7}
-            pathOptions={{ color: "#0e0f11", weight: 2, fillColor: "#e6e8eb", fillOpacity: 1 }}
+            pathOptions={{ color: "#050505", weight: 2, fillColor: "#f5f5f5", fillOpacity: 1 }}
             interactive={false}
           >
             {props.showTooltip && (

@@ -323,11 +323,11 @@ function AiPage() {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section
-          className="flex h-[640px] min-h-[520px] flex-col rounded-md bg-surface xl:h-[calc(100vh-196px)]"
+          className="flex h-[640px] min-h-[520px] flex-col rounded-md border border-border bg-surface xl:h-[calc(100vh-196px)]"
           aria-label="Conversation"
         >
           <header className="flex min-h-10 flex-wrap items-center gap-2 border-b border-grid px-4 py-2">
-            <h2 className="mr-auto text-[13px] font-semibold text-foreground">Conversation</h2>
+            <h2 className="font-wordmark mr-auto text-[10px] leading-4 text-foreground">Conversation</h2>
             <span className="text-[12px] text-muted-foreground">Scope</span>
             <Select value={scopeRide} onValueChange={setScopeRide}>
               <SelectTrigger className="h-7 w-[128px] text-[12px]" aria-label="Ride scope">
@@ -394,7 +394,7 @@ function AiPage() {
                           type="button"
                           disabled={busy || mode === "checking"}
                           onClick={() => void ask(q)}
-                          className="group flex h-9 w-full items-center gap-3 rounded-md bg-surface-2/50 px-3 text-left text-[13px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
+                          className="group flex h-9 w-full items-center gap-3 rounded-md border border-border px-3 text-left text-[13px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
                         >
                           <span className="min-w-0 flex-1 truncate">{q}</span>
                           <CornerDownLeft
@@ -585,7 +585,7 @@ function AiPage() {
                 type="submit"
                 variant="secondary"
                 size="icon-sm"
-                className="absolute bottom-1 right-1 bg-accent hover:bg-[#2c3036] disabled:bg-transparent"
+                className="absolute bottom-1 right-1 bg-accent hover:bg-border-strong disabled:bg-transparent"
                 disabled={busy || !input.trim() || mode === "checking"}
                 aria-label="Send"
               >
@@ -603,11 +603,11 @@ function AiPage() {
         </section>
 
         <section
-          className="flex min-h-[320px] flex-col rounded-md bg-surface xl:sticky xl:top-[72px] xl:h-[calc(100vh-196px)] xl:min-h-[520px]"
+          className="flex min-h-[320px] flex-col rounded-md border border-border bg-surface xl:sticky xl:top-[72px] xl:h-[calc(100vh-196px)] xl:min-h-[520px]"
           aria-label="Evidence"
         >
           <header className="flex min-h-10 items-center justify-between gap-2 border-b border-grid px-4 py-2">
-            <h2 className="text-[13px] font-semibold text-foreground">Evidence</h2>
+            <h2 className="font-wordmark text-[10px] leading-4 text-foreground">Evidence</h2>
             {current && (
               <span className="num text-[12px] text-dim">
                 {current.calls.length} tool call{current.calls.length === 1 ? "" : "s"}

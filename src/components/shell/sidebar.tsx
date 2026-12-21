@@ -1,14 +1,4 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  BookOpen,
-  GitCompareArrows,
-  Gauge,
-  Keyboard,
-  Map as MapIcon,
-  MessageSquareText,
-  type LucideIcon,
-} from "lucide-react";
 import { BoltGlyph } from "@/components/common/ui-kit";
 import { useAllEvents } from "@/hooks/use-selection";
 import { fmtNum } from "@/lib/format";
@@ -19,20 +9,20 @@ import { useTelemetry } from "@/store/telemetry";
 interface NavItem {
   to: "/" | "/map" | "/compare" | "/events" | "/ai" | "/methodology";
   label: string;
-  icon: LucideIcon;
+  /** Two-digit index shown in place of an icon. */
+  index: string;
 }
 
 const WORKSPACE: NavItem[] = [
-  { to: "/", label: "Ride overview", icon: Gauge },
-  { to: "/map", label: "Map replay", icon: MapIcon },
-  { to: "/compare", label: "Compare rides", icon: GitCompareArrows },
-  { to: "/events", label: "Events", icon: AlertTriangle },
-  { to: "/ai", label: "AI analysis", icon: MessageSquareText },
+  { to: "/", label: "Ride overview", index: "01" },
+  { to: "/map", label: "Map replay", index: "02" },
+  { to: "/compare", label: "Compare rides", index: "03" },
+  { to: "/events", label: "Events", index: "04" },
+  { to: "/ai", label: "AI analysis", index: "05" },
 ];
-const REFERENCE: NavItem[] = [{ to: "/methodology", label: "Methodology", icon: BookOpen }];
+const REFERENCE: NavItem[] = [{ to: "/methodology", label: "Methodology", index: "06" }];
 
-const ROW =
-  "relative mx-2 flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors";
+const ROW = "relative flex h-9 w-full items-center gap-3 px-4 text-[13px] transition-colors";
 
 function NavLink({
   item,
@@ -46,7 +36,6 @@ function NavLink({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active =
     item.to === "/" ? path === "/" : path === item.to || path.startsWith(`${item.to}/`);
-  const Icon = item.icon;
   return (
     <Link
       to={item.to}
@@ -55,25 +44,27 @@ function NavLink({
       className={cn(
         ROW,
         active
-          ? "bg-surface-2 font-medium text-foreground"
+          ? "bg-surface-2 text-foreground"
           : "text-muted-foreground hover:bg-surface hover:text-foreground",
       )}
     >
       {active && (
-        <span
-          className="absolute -left-2 top-1.5 bottom-1.5 w-[2px] rounded-r bg-primary"
-          aria-hidden="true"
-        />
+        <span className="absolute inset-y-0 left-0 w-[2px] bg-primary" aria-hidden="true" />
       )}
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span
+        className={cn("num w-4 shrink-0 text-[10px]", active ? "text-primary" : "text-dim")}
+        aria-hidden="true"
+      >
+        {item.index}
+      </span>
       <span className="flex-1 truncate">{item.label}</span>
       {badge && badge.count > 0 && (
         <span
           className={cn(
-            "num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px]",
+            "num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm px-1 text-[11px]",
             badge.alert
               ? "bg-primary text-primary-foreground"
-              : "bg-surface-2 text-muted-foreground",
+              : "border border-border text-muted-foreground",
           )}
           title={badge.label}
         >
@@ -98,7 +89,7 @@ function DataSource() {
   const tone = status === "error" ? "bg-danger" : warnings > 0 ? "bg-warn" : "bg-ok";
 
   return (
-    <div className="px-4 py-3">
+    <div className="border-t border-border px-4 py-3">
       <div className="caption mb-1.5">Data source</div>
       {status === "loading" ? (
         <div className="space-y-1.5" aria-busy="true">
@@ -151,13 +142,19 @@ export function SidebarContent({
   ).length;
   return (
     <div className="flex h-full flex-col bg-background">
-      <Link to="/" onClick={onNavigate} className="flex h-12 shrink-0 items-center gap-2 px-4">
-        <BoltGlyph className="h-4 w-4" />
-        <span className="font-wordmark text-[12px] leading-none text-foreground">Motor Lab</span>
+      <Link
+        to="/"
+        onClick={onNavigate}
+        className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4"
+      >
+        <BoltGlyph className="h-4 w-4 text-primary" />
+        <span className="font-wordmark text-[12px] leading-none text-foreground">
+          Motor <span className="text-primary">Lab</span>
+        </span>
       </Link>
-      <nav aria-label="Workspace" className="flex-1 overflow-y-auto pb-4 pt-2">
-        <div className="caption mb-1 px-4">Workspace</div>
-        <div className="space-y-px">
+      <nav aria-label="Workspace" className="flex-1 overflow-y-auto pb-4 pt-4">
+        <div className="caption mb-1.5 px-4">Workspace</div>
+        <div>
           {WORKSPACE.map((item) => (
             <NavLink
               key={item.to}
@@ -178,22 +175,21 @@ export function SidebarContent({
             />
           ))}
         </div>
-        <div className="caption mb-1 mt-5 px-4">Reference</div>
-        <div className="space-y-px">
+        <div className="caption mb-1.5 mt-6 px-4">Reference</div>
+        <div>
           {REFERENCE.map((item) => (
             <NavLink key={item.to} item={item} {...(onNavigate ? { onNavigate } : {})} />
           ))}
           <button
             type="button"
             onClick={onShortcuts}
-            className={cn(
-              ROW,
-              "w-[calc(100%-16px)] text-muted-foreground hover:bg-surface hover:text-foreground",
-            )}
+            className={cn(ROW, "text-muted-foreground hover:bg-surface hover:text-foreground")}
           >
-            <Keyboard className="h-4 w-4" aria-hidden="true" />
+            <span className="num w-4 shrink-0 text-[10px] text-dim" aria-hidden="true">
+              07
+            </span>
             <span className="flex-1 text-left">Shortcuts</span>
-            <kbd className="num rounded bg-surface-2 px-1.5 text-[11px] text-dim">?</kbd>
+            <kbd className="num rounded border border-border px-1.5 text-[11px] text-dim">?</kbd>
           </button>
         </div>
       </nav>

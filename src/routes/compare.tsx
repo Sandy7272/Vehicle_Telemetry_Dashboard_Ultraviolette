@@ -328,7 +328,7 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
     <Panel
       title={
         <div className="flex items-center gap-3">
-          <h2 className="text-[13px] font-semibold text-foreground">Overlaid signals</h2>
+          <h2 className="font-wordmark text-[10px] leading-4 text-foreground">Overlaid signals</h2>
           <span className="text-[12px] text-dim">aligned by elapsed time</span>
         </div>
       }
