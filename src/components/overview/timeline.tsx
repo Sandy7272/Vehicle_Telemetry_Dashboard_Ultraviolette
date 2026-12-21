@@ -298,9 +298,7 @@ export function Timeline({
         <Button variant="ghost" size="sm" disabled={!isZoomed} onClick={() => setWindow(null)}>
           <RotateCcw /> Reset zoom
         </Button>
-        <span className="w-full text-[12px] text-dim">
-          Drag across a chart to zoom every chart and the KPIs. Click an event band to select it.
-        </span>
+        <span className="ml-auto text-[11px] text-dim">Drag to zoom · click a band to select</span>
       </div>
       {showTable && (
         <div className="border-t border-grid p-3">

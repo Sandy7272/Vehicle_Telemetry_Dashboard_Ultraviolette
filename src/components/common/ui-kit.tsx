@@ -21,55 +21,42 @@ export function BoltGlyph({ className }: { className?: string }) {
   );
 }
 
-/**
- * Page title in the display face, two-tone: the last word carries the red accent
- * (a one-word title stays white). An optional one-line description and right-aligned actions.
- */
+/** View header: a compact title, a short dimmed note on the same line, actions on the right. */
 export function PageHeader(props: { title: string; sub?: ReactNode; actions?: ReactNode }) {
-  const cut = props.title.trimEnd().lastIndexOf(" ");
-  const lead = cut > 0 ? props.title.slice(0, cut) : props.title;
-  const key = cut > 0 ? props.title.slice(cut + 1) : "";
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
-      <div className="min-w-0">
-        <h1 className="font-wordmark text-[17px] leading-7 text-foreground">
-          {lead}
-          {key && <span className="text-primary"> {key}</span>}
-        </h1>
-        {props.sub && <p className="mt-0.5 text-[13px] text-muted-foreground">{props.sub}</p>}
-      </div>
-      {props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>}
+    <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+      <h1 className="text-[15px] font-semibold leading-6 text-foreground">{props.title}</h1>
+      {props.sub && <p className="min-w-0 flex-1 truncate text-[12px] text-dim">{props.sub}</p>}
+      {props.actions && (
+        <div className="ml-auto flex flex-wrap items-center gap-2">{props.actions}</div>
+      )}
     </div>
   );
 }
 
 export function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <h2 className={cn("font-wordmark text-[10px] leading-4 text-foreground", className)}>
+    <h2 className={cn("text-[12px] font-semibold leading-4 text-foreground", className)}>
       {children}
     </h2>
   );
 }
 
-/** A square panel drawn with a hairline; its header is a ruled label strip. */
+/** A pane: hairline border, a 36px title bar, then the body. */
 export function Panel(props: {
   title?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
-  /** Draw a hairline under the header (for tables and long bodies). */
+  /** Kept for callers; every pane with a title bar is ruled under it. */
   divided?: boolean;
 }) {
+  const head = !!(props.title || props.actions);
   return (
     <section className={cn("rounded-md border border-border bg-surface", props.className)}>
-      {(props.title || props.actions) && (
-        <header
-          className={cn(
-            "flex min-h-10 flex-wrap items-center justify-between gap-2 px-4 py-1.5",
-            props.divided && "border-b border-border",
-          )}
-        >
+      {head && (
+        <header className="flex min-h-9 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1">
           {typeof props.title === "string" ? (
             <SectionTitle>{props.title}</SectionTitle>
           ) : (
@@ -80,11 +67,7 @@ export function Panel(props: {
           )}
         </header>
       )}
-      <div
-        className={cn("px-4 pb-4", !(props.title || props.actions) && "pt-4", props.bodyClassName)}
-      >
-        {props.children}
-      </div>
+      <div className={cn("p-3", props.bodyClassName)}>{props.children}</div>
     </section>
   );
 }
@@ -117,15 +100,13 @@ export function KpiStrip({ items, className }: { items: KpiItem[]; className?: s
 
 export function KpiCell(props: KpiItem) {
   return (
-    <div className="min-w-0 bg-surface px-4 pb-3 pt-3.5">
-      <div className="caption truncate">{props.label}</div>
-      <div className="mt-2 flex items-baseline gap-1.5">
-        <span className="num text-[28px] font-medium leading-8 tracking-[-0.02em] text-foreground">
-          {props.value}
-        </span>
-        {props.unit && <span className="text-[12px] text-muted-foreground">{props.unit}</span>}
+    <div className="min-w-0 bg-surface px-3 py-2.5">
+      <div className="truncate text-[12px] text-muted-foreground">{props.label}</div>
+      <div className="mt-1 flex items-baseline gap-1">
+        <span className="num text-[22px] font-medium leading-7 text-foreground">{props.value}</span>
+        {props.unit && <span className="text-[12px] text-dim">{props.unit}</span>}
       </div>
-      <div className="mt-1 truncate text-[12px] text-dim" title={props.subTitle}>
+      <div className="mt-0.5 truncate text-[11px] text-dim" title={props.subTitle}>
         {props.sub ?? " "}
       </div>
     </div>
@@ -179,7 +160,7 @@ export function ReviewChip({ status }: { status: ReviewStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center rounded border px-1.5 text-[10px] font-medium uppercase tracking-[0.08em]",
+        "inline-flex h-5 items-center rounded-sm border px-1.5 text-[11px]",
         REVIEW_STYLE[status],
       )}
     >
@@ -193,7 +174,7 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center whitespace-nowrap rounded border border-border px-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground",
+        "inline-flex h-5 items-center whitespace-nowrap rounded-sm border border-border px-1.5 text-[11px] text-muted-foreground",
         className,
       )}
     >

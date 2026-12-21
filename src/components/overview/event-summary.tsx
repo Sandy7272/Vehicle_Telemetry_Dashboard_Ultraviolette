@@ -95,9 +95,6 @@ export function EventSummary({
           })}
         </ul>
       )}
-      <p className="px-2.5 pb-1.5 pt-2 text-[12px] text-dim">
-        Click a row to zoom to the event ± 60 s.
-      </p>
     </Panel>
   );
 }

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DataGate, EmptyState, PageHeader } from "@/components/common/ui-kit";
+import { CursorReadout } from "@/components/overview/cursor-readout";
 import { EventSummary } from "@/components/overview/event-summary";
 import { KpiRow } from "@/components/overview/kpi-row";
 import { Timeline } from "@/components/overview/timeline";
@@ -43,8 +44,9 @@ function Overview() {
       <KpiRow metrics={metrics} events={events} window={window} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Timeline ride={ride} full={full} window={window} isZoomed={isZoomed} events={events} />
-        <div className={isLive ? "" : "xl:sticky xl:top-16"}>
+        <div className={isLive ? "space-y-4" : "space-y-4 xl:sticky xl:top-16"}>
           <EventSummary events={events} full={full} />
+          <CursorReadout ride={ride} />
         </div>
       </div>
     </div>

@@ -9,24 +9,24 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * MOTOR LAB design system: a pit-wall instrument, not a SaaS dashboard.
- * Black canvas, panels drawn with hairline rules and square corners, Michroma uppercase
- * for titles and panel labels, Inter for UI text, JetBrains Mono for numbers.
- * Red (--primary) is the only accent: the key word of a page title, the active nav
- * marker, the one primary button, the selected ride and chart event bands.
+ * MOTOR LAB design system: an analysis workstation, in the manner of MoTeC i2,
+ * Foxglove and an IDE rather than a dashboard template. Graphite canvas, panes with
+ * hairline borders and title bars, a status bar, IBM Plex Sans for UI text and
+ * IBM Plex Mono for numbers. Sentence case everywhere. Red (--primary) is reserved
+ * for the active nav marker, the one primary button, the selected ride and event bands.
  * Status colours mean status only. The app has a single dark theme, so values live on :root.
  */
 @theme inline {
   --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
   --radius-xl: 4px;
   --radius-2xl: 4px;
   --radius-3xl: 4px;
   --radius-4xl: 4px;
-  --font-display: "Michroma", "Eurostile", "Arial Narrow", sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
@@ -80,15 +80,15 @@
 
 :root {
   color-scheme: dark;
-  --radius: 2px;
-  --background: #050505;
-  --surface: #0a0a0b; /* panels: almost the canvas, defined by their hairline */
-  --surface-2: #141416; /* raised: hover, controls, popovers */
-  --border: #232326; /* hairline */
-  --border-strong: #3a3a3f; /* control outlines */
-  --foreground: #f5f5f5;
-  --muted-foreground: #a0a0a6; /* secondary text */
-  --text-dim: #707076; /* tertiary text, axis labels */
+  --radius: 3px;
+  --background: #0c0d0f;
+  --surface: #111316; /* panes */
+  --surface-2: #1a1c20; /* raised: hover, controls, popovers */
+  --border: #24272c; /* hairline */
+  --border-strong: #33373d; /* control outlines */
+  --foreground: #e3e5e8;
+  --muted-foreground: #979ca5; /* secondary text */
+  --text-dim: #666b73; /* tertiary text, axis labels */
   --primary: #e3001b;
   --primary-hover: #f21d35;
   --primary-foreground: #ffffff;
@@ -96,8 +96,8 @@
   --danger: #f04438; /* critical */
   --warn: #f79009; /* warning, demo threshold line */
   --ok: #12b76a;
-  --info: #a0a0a6; /* informational events: neutral */
-  --grid: #18181b;
+  --info: #979ca5; /* informational events: neutral */
+  --grid: #1b1d21;
   /*
    * Series, validated with the dataviz palette checker on #15171A in this order
    * (adjacent CVD ΔE >= 12.8, normal-vision ΔE >= 19.4). No red, amber or green:
@@ -118,7 +118,7 @@
   --secondary: var(--surface-2);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-2);
-  --accent: #1e1e21;
+  --accent: #22252a;
   --accent-foreground: var(--foreground);
   --destructive: var(--danger);
   --destructive-foreground: var(--background);
@@ -143,7 +143,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #2a2a2e transparent;
+    scrollbar-color: #2c2f35 transparent;
   }
 
   ::selection {
@@ -189,20 +189,17 @@
   }
 }
 
-/* The wide display face: wordmark, page titles and panel labels. Always uppercase. */
+/* The product name in the sidebar. */
 @utility font-wordmark {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.005em;
 }
 
-/* Small uppercase labels: sidebar sections, KPI labels, tags. */
+/* Small section labels (sidebar groups). Sentence case, never letter-spaced caps. */
 @utility caption {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--text-dim);
 }
 

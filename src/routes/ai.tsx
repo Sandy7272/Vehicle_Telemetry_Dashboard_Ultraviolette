@@ -298,7 +298,7 @@ function AiPage() {
     <div className="space-y-4">
       <PageHeader
         title="AI analysis"
-        sub="Answers come from deterministic functions run on the loaded data. The language model only chooses which function to call."
+        sub="Numbers come from analysis functions; the model only chooses which to call."
         actions={
           <div className="flex items-center gap-4">
             <AgentStatus mode={mode} available={agentAvailable} />
@@ -327,7 +327,7 @@ function AiPage() {
           aria-label="Conversation"
         >
           <header className="flex min-h-10 flex-wrap items-center gap-2 border-b border-grid px-4 py-2">
-            <h2 className="font-wordmark mr-auto text-[10px] leading-4 text-foreground">
+            <h2 className="mr-auto text-[12px] font-semibold leading-4 text-foreground">
               Conversation
             </h2>
             <span className="text-[12px] text-muted-foreground">Scope</span>
@@ -609,7 +609,7 @@ function AiPage() {
           aria-label="Evidence"
         >
           <header className="flex min-h-10 items-center justify-between gap-2 border-b border-grid px-4 py-2">
-            <h2 className="font-wordmark text-[10px] leading-4 text-foreground">Evidence</h2>
+            <h2 className="text-[12px] font-semibold leading-4 text-foreground">Evidence</h2>
             {current && (
               <span className="num text-[12px] text-dim">
                 {current.calls.length} tool call{current.calls.length === 1 ? "" : "s"}

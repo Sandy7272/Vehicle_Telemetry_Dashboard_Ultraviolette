@@ -113,7 +113,7 @@ function MapPage() {
     <div className="space-y-4">
       <PageHeader
         title="Map replay"
-        sub={`${ride.label} GPS trace. The map, the sample panel and the charts share one cursor.`}
+        sub={`${ride.label} · GPS trace, shared cursor with the charts`}
         actions={
           <div className="flex items-center gap-2">
             <span className="text-[12px] text-muted-foreground">Colour by</span>
