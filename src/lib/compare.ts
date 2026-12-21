@@ -32,7 +32,11 @@ const COMPARE_KEYS = [
 ];
 const EVENT_DEF = { kind: "number", digits: 0, unit: "events" } as const;
 
-export function compareRides(a: RideSummary, b: RideSummary, keys?: readonly string[]): CompareRow[] {
+export function compareRides(
+  a: RideSummary,
+  b: RideSummary,
+  keys?: readonly string[],
+): CompareRow[] {
   const wanted = keys && keys.length > 0 ? keys : [...COMPARE_KEYS, "event_count"];
   const rows: CompareRow[] = [];
   for (const key of wanted) {
@@ -68,11 +72,16 @@ function roundsToZero(row: CompareRow): boolean {
   return Math.abs(row.delta) < 0.5 * 10 ** -row.def.digits;
 }
 
-/** The row whose difference is largest relative to the bigger of the two values. */
+/**
+ * The row whose difference is largest relative to the bigger of the two values.
+ * The event count is left out: any change from zero events reads as a 100 % change,
+ * which would win every time without saying much about the ride.
+ */
 export function largestDifferenceKey(rows: readonly CompareRow[]): string | null {
   let best: string | null = null;
   let bestRel = 0;
   for (const row of rows) {
+    if (row.key === "event_count") continue;
     if (row.a === null || row.b === null || row.delta === null || roundsToZero(row)) continue;
     const scale = Math.max(Math.abs(row.a), Math.abs(row.b));
     if (scale < 1e-9) continue;

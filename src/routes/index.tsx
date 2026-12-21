@@ -1,23 +1,52 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DataGate, EmptyState, PageHeader } from "@/components/common/ui-kit";
+import { EventSummary } from "@/components/overview/event-summary";
+import { KpiRow } from "@/components/overview/kpi-row";
+import { Timeline } from "@/components/overview/timeline";
+import { useRideMetrics, useSelection } from "@/hooks/use-selection";
+import { fmtNum } from "@/lib/format";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [{ title: "Ride overview · Motor Lab · Telemetry Explorer" }],
+  }),
+  component: OverviewPage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function OverviewPage() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <DataGate>
+      <Overview />
+    </DataGate>
+  );
+}
+
+function Overview() {
+  const { ride, full, window, isZoomed, events, isLive } = useSelection();
+  const metrics = useRideMetrics(ride, window);
+  if (!ride || !metrics) {
+    return <EmptyState title="No ride selected" message="Pick a ride in the top bar." />;
+  }
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Ride overview"
+        actions={
+          <span className="text-[12px] tabular-nums text-dim">
+            {ride.samples.length.toLocaleString("en-US")} samples · {fmtNum(ride.medianDtS, 1)} s
+            median step{isZoomed ? " · zoomed" : ""}
+          </span>
+        }
       />
+      <KpiRow metrics={metrics} events={events} window={window} />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Timeline ride={ride} full={full} window={window} isZoomed={isZoomed} events={events} />
+        <div className={isLive ? "" : "xl:sticky xl:top-16"}>
+          <EventSummary events={events} full={full} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -214,7 +214,8 @@ export function ingestCsv(text: string, sourceName: string): IngestResult {
     if (gpsInvalid > 0) {
       report.warnings.push(`${label}: ${gpsInvalid} samples without a valid GPS position.`);
     }
-    if (unsorted) report.warnings.push(`${label}: timestamps were out of order and have been sorted.`);
+    if (unsorted)
+      report.warnings.push(`${label}: timestamps were out of order and have been sorted.`);
 
     rides.push({
       id: rideId,

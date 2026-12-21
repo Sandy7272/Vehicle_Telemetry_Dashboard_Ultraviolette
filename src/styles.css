@@ -9,10 +9,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * MOTOR LAB design system: black canvas, one red accent, hairline borders, sharp corners.
- * The app has a single dark theme, so the values live on :root.
- * `primary` is the signature red. `accent` stays a neutral surface because the shadcn
- * menus use it for their highlighted row.
+ * MOTOR LAB design system: a pit-wall instrument, not a SaaS dashboard.
+ * Black canvas, panels drawn with hairline rules and square corners, Michroma uppercase
+ * for titles and panel labels, Inter for UI text, JetBrains Mono for numbers.
+ * Red (--primary) is the only accent: the key word of a page title, the active nav
+ * marker, the one primary button, the selected ride and chart event bands.
+ * Status colours mean status only. The app has a single dark theme, so values live on :root.
  */
 @theme inline {
   --radius-sm: 2px;
@@ -46,6 +48,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
@@ -59,6 +62,7 @@
   --color-series-temp: var(--series-temp);
   --color-series-power: var(--series-power);
   --color-series-soc: var(--series-soc);
+  --color-series-a: var(--series-a);
   --color-chart-1: var(--series-speed);
   --color-chart-2: var(--series-rpm);
   --color-chart-3: var(--series-temp);
@@ -76,27 +80,36 @@
 
 :root {
   color-scheme: dark;
-  --radius: 3px;
-  --background: oklch(0 0 0); /* #000000 */
-  --surface: oklch(0.15 0.002 286.1); /* #0B0B0C */
-  --surface-2: oklch(0.192 0.004 286); /* #141416 */
-  --border: oklch(0.257 0.006 286); /* #232326 */
-  --foreground: oklch(0.97 0 89.9); /* #F5F5F5 */
-  --muted-foreground: oklch(0.635 0.007 286.2); /* #8A8A8F */
-  --text-dim: oklch(0.451 0.008 286.1); /* #55555A */
-  --primary: oklch(0.576 0.235 26.7); /* #E3001B */
-  --primary-hover: oklch(0.639 0.247 24); /* #FF1F38 */
-  --primary-foreground: oklch(1 0 0);
-  --warn: oklch(0.813 0.165 75); /* #FFB020 */
-  --danger: oklch(0.655 0.231 26.4); /* #FF3B3B */
-  --ok: oklch(0.763 0.18 153.7); /* #2FD27A */
-  --info: oklch(0.705 0.159 252.4); /* #4DA3FF */
-  --grid: oklch(0.228 0.006 285.9); /* #1C1C1F */
-  --series-speed: var(--foreground);
-  --series-rpm: var(--info);
-  --series-temp: var(--warn);
-  --series-power: var(--primary);
-  --series-soc: var(--ok);
+  --radius: 2px;
+  --background: #050505;
+  --surface: #0a0a0b; /* panels: almost the canvas, defined by their hairline */
+  --surface-2: #141416; /* raised: hover, controls, popovers */
+  --border: #232326; /* hairline */
+  --border-strong: #3a3a3f; /* control outlines */
+  --foreground: #f5f5f5;
+  --muted-foreground: #a0a0a6; /* secondary text */
+  --text-dim: #707076; /* tertiary text, axis labels */
+  --primary: #e3001b;
+  --primary-hover: #f21d35;
+  --primary-foreground: #ffffff;
+  /* Status only. */
+  --danger: #f04438; /* critical */
+  --warn: #f79009; /* warning, demo threshold line */
+  --ok: #12b76a;
+  --info: #a0a0a6; /* informational events: neutral */
+  --grid: #18181b;
+  /*
+   * Series, validated with the dataviz palette checker on #15171A in this order
+   * (adjacent CVD ΔE >= 12.8, normal-vision ΔE >= 19.4). No red, amber or green:
+   * those mean event, threshold and status.
+   */
+  --series-speed: #338ced;
+  --series-rpm: #00a888;
+  --series-temp: #e76624;
+  --series-power: #9887ef;
+  --series-soc: #e24d8b;
+  /* Compare: the reference ride is neutral, the selected ride is red. */
+  --series-a: #d0d0d4;
 
   --card: var(--surface);
   --card-foreground: var(--foreground);
@@ -105,7 +118,7 @@
   --secondary: var(--surface-2);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-2);
-  --accent: var(--border);
+  --accent: #1e1e21;
   --accent-foreground: var(--foreground);
   --destructive: var(--danger);
   --destructive-foreground: var(--background);
@@ -122,13 +135,48 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.45;
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
 
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a2e transparent;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--series-speed) 35%, transparent);
+  }
+
+  /*
+   * Keyboard focus: a 2px red outline. Beats the primitives' outline-hidden + ring.
+   * After a mouse or touch interaction (data-input-modality="pointer", set by
+   * useInputModality) no ring shows, even where the browser still matches
+   * :focus-visible: focus handed back to a dropdown or dialog trigger, or a
+   * clicked text field. The next Tab or arrow key switches back to keyboard.
+   */
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--primary) !important;
     outline-offset: 2px;
+    --tw-ring-color: transparent !important;
+  }
+  [data-input-modality="pointer"] :focus-visible {
+    outline: none !important;
+  }
+  /* Red from the start, so controls that animate outline-color don't fade the ring in from grey. */
+  *,
+  ::before,
+  ::after {
+    outline-color: var(--primary);
+  }
+  /* Menu rows and dialog containers show focus with their own highlight. */
+  [role="option"]:focus-visible,
+  [role="menuitem"]:focus-visible,
+  [role="dialog"]:focus-visible,
+  [role="tabpanel"]:focus-visible {
+    outline: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -141,37 +189,32 @@
   }
 }
 
-/* Wide uppercase heading face. */
-@utility font-display-caps {
+/* The wide display face: wordmark, page titles and panel labels. Always uppercase. */
+@utility font-wordmark {
   font-family: var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 400;
 }
 
-/* Numbers, metrics and timestamps. */
+/* Small uppercase labels: sidebar sections, KPI labels, tags. */
+@utility caption {
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+/* Numbers, metrics, timestamps and tool calls. */
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0;
 }
 
-/* Thin red tick on the top-left corner of the active card. */
-@utility corner-tick {
-  position: relative;
-  &::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    width: 14px;
-    height: 14px;
-    border-top: 2px solid var(--primary);
-    border-left: 2px solid var(--primary);
-    pointer-events: none;
-  }
-}
-
-.leaflet-container {
+/* Doubled class: leaflet.css loads after this file and sets its own light background. */
+.leaflet-container.leaflet-container {
   background-color: var(--surface);
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
@@ -179,12 +222,24 @@
   background-size: 48px 48px;
   font-family: var(--font-sans);
 }
-.leaflet-container .leaflet-control-attribution {
-  background: color-mix(in oklab, var(--background) 80%, transparent);
-  color: var(--muted-foreground);
+/* Light OSM tiles turned into a dim dark basemap; the route stays the brightest layer. */
+.leaflet-container .ml-tiles-dark {
+  filter: invert(1) hue-rotate(180deg) grayscale(0.9) brightness(0.55) contrast(1.1);
+}
+.leaflet-container.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in oklab, var(--background) 75%, transparent);
+  color: var(--text-dim);
+  font-size: 11px;
+  border-top-left-radius: 2px;
 }
 .leaflet-container .leaflet-control-attribution a {
-  color: var(--foreground);
+  color: var(--muted-foreground);
+}
+.leaflet-container .leaflet-bar {
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 .leaflet-container .leaflet-bar a {
   background: var(--surface-2);
@@ -192,25 +247,36 @@
   border-color: var(--border);
 }
 .leaflet-container .leaflet-bar a:hover {
-  background: var(--border);
+  background: var(--accent);
 }
 .ml-pin {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 2px;
-  background: var(--background);
-  border: 1px solid var(--foreground);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
   color: var(--foreground);
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 600;
   font-size: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
 }
 .ml-pin-event {
-  border-color: var(--danger);
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--background);
   background: var(--danger);
-  color: var(--background);
+  font-size: 0;
+}
+.ml-pin-warning {
+  background: var(--warn);
+}
+.ml-pin-info {
+  background: var(--info);
 }
 
 /* Report: white, print-friendly version of the theme. */
