@@ -31,16 +31,16 @@ export function LiveControls() {
         title="Stream the selected ride through a simulated live feed"
       >
         <Radio />
-        <span className="hidden xl:inline">Live replay</span>
+        <span className="hidden 2xl:inline">Live replay</span>
       </Button>
     );
   }
   const total = ride?.samples[ride.samples.length - 1]?.t ?? 0;
   const at = live.samples[live.samples.length - 1]?.t ?? 0;
   return (
-    <div className="flex items-center gap-2 rounded-md bg-surface px-2 py-1">
+    <div className="flex h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface pl-3 pr-1">
       {live.status === "running" ? (
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-foreground">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground">
           <span
             className="h-2 w-2 animate-pulse rounded-full bg-ok motion-reduce:animate-none"
             aria-hidden="true"
@@ -48,20 +48,21 @@ export function LiveControls() {
           Live
         </span>
       ) : live.verified?.match ? (
-        <span className="inline-flex items-center gap-1 text-[12px] text-ok" role="status">
+        <span className="inline-flex items-center gap-1 text-[13px] text-ok" role="status">
           <Check className="h-3.5 w-3.5" aria-hidden="true" /> Matches offline metrics
         </span>
       ) : (
-        <span className="inline-flex items-center gap-1 text-[12px] text-danger" role="status">
+        <span className="inline-flex items-center gap-1 text-[13px] text-danger" role="status">
           <X className="h-3.5 w-3.5" aria-hidden="true" /> Mismatch:{" "}
           {live.verified?.mismatched.join(", ")}
         </span>
       )}
-      <span className="num text-[12px] text-dim">
+      <span className="num text-[12.5px] text-dim">
         {fmtTime(at)} / {fmtTime(total)}
       </span>
       {live.status === "running" && (
         <Segmented
+          size="sm"
           ariaLabel="Replay speed"
           value={String(live.rate)}
           onChange={(v) => setLiveRate(Number(v))}
@@ -114,21 +115,21 @@ export function SavedViewsMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" disabled={!rideId} aria-label="Saved views">
+        <Button variant="ghost" disabled={!rideId} aria-label="Saved views" title="Saved views">
           <Bookmark />
-          <span className="hidden xl:inline">Views</span>
+          <span className="hidden 2xl:inline">Views</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] p-0">
-        <div className="border-b border-border p-3">
-          <div className="text-[13px] font-semibold text-foreground">Save current view</div>
-          <div className="num mt-0.5 text-[11px] text-dim">
+      <PopoverContent align="end" className="w-[360px] p-0">
+        <div className="border-b border-border p-4">
+          <div className="text-[14px] font-semibold text-foreground">Save current view</div>
+          <div className="num mt-0.5 text-[12px] text-dim">
             {rideId ? label(rideId) : "—"} ·{" "}
             {timeWindow ? fmtWindow(timeWindow.startS, timeWindow.endS) : "whole ride"}
             {hidden.length > 0 ? ` · ${hidden.length} signal(s) hidden` : ""}
           </div>
           <form
-            className="mt-2 flex gap-2"
+            className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (!rideId || !name.trim()) return;
@@ -151,43 +152,42 @@ export function SavedViewsMenu() {
               placeholder="View name"
               aria-label="View name"
               maxLength={60}
-              className="h-7"
             />
-            <Button size="sm" variant="secondary" type="submit" disabled={!name.trim()}>
+            <Button variant="outline" type="submit" disabled={!name.trim()}>
               Save
             </Button>
           </form>
           <Button
             variant="ghost"
             size="sm"
-            className="mt-1 px-0"
+            className="-ml-1 mt-2 px-1"
             disabled={!rideId}
             onClick={() => rideId && copy(urlFor({ rideId, window: timeWindow, hidden }))}
           >
             <Link2 /> Copy link to current view
           </Button>
         </div>
-        <div className="max-h-64 overflow-y-auto p-1">
+        <div className="max-h-64 overflow-y-auto p-1.5">
           {views.length === 0 ? (
-            <p className="px-2 py-4 text-center text-[12px] text-muted-foreground">
+            <p className="px-2 py-5 text-center text-[13px] text-muted-foreground">
               No saved views yet.
             </p>
           ) : (
             views.map((v) => (
               <div
                 key={v.id}
-                className="group flex items-center gap-1 rounded px-1 py-0.5 hover:bg-accent"
+                className="group flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors hover:bg-surface-2"
               >
                 <button
                   type="button"
-                  className="min-w-0 flex-1 px-1 py-1 text-left"
+                  className="min-w-0 flex-1 rounded px-1.5 py-1.5 text-left"
                   onClick={() => {
                     if (applyView(v)) toast.success(`Applied "${v.name}".`);
                     else toast.error(`Ride "${v.rideId}" is not loaded.`);
                   }}
                 >
-                  <div className="truncate text-[13px] text-foreground">{v.name}</div>
-                  <div className="num text-[11px] text-dim">
+                  <div className="truncate text-[13.5px] font-medium text-foreground">{v.name}</div>
+                  <div className="num text-[12px] text-dim">
                     {label(v.rideId)} ·{" "}
                     {v.window ? fmtWindow(v.window.startS, v.window.endS) : "whole ride"}
                   </div>

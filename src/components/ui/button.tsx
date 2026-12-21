@@ -5,28 +5,31 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /*
- * One red button per screen (the `default` variant: Export report). Everything else is
- * neutral: `secondary` for emphasis, `ghost` for toolbar actions, `outline` rarely.
- * Focus uses the global 2px red outline from styles.css.
+ * One cyan button per screen (the `default` variant, e.g. Export report). Everything else
+ * is neutral: `secondary` for emphasis, `outline` for secondary actions, `ghost` for
+ * toolbar actions. Focus uses the global 2px cyan outline from styles.css.
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[13px] font-medium cursor-pointer transition-colors disabled:pointer-events-none disabled:opacity-45 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-[13px] font-medium cursor-pointer transition-[background-color,border-color,color] duration-150 disabled:pointer-events-none disabled:opacity-45 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary font-medium text-primary-foreground hover:bg-primary-hover",
+        default: "bg-primary font-semibold text-primary-foreground hover:bg-primary-hover",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-border-strong bg-transparent text-foreground hover:bg-surface-2",
-        secondary: "border border-border-strong bg-surface-2 text-foreground hover:bg-accent",
+        outline:
+          "border border-border-strong bg-surface text-foreground hover:border-[#41516a] hover:bg-surface-2",
+        secondary: "border border-border-strong bg-surface-2 text-foreground hover:bg-surface-3",
         ghost: "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
         link: "text-foreground underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-8 px-3",
-        sm: "h-7 px-2.5 text-[12px] [&_svg]:size-3.5",
-        lg: "h-9 px-4",
-        icon: "h-8 w-8",
-        "icon-sm": "h-7 w-7 [&_svg]:size-3.5",
+        default: "h-9 px-3.5",
+        sm: "h-8 px-3 text-[13px] [&_svg]:size-3.5",
+        xs: "h-7 gap-1.5 px-2.5 text-[12px] [&_svg]:size-3.5",
+        lg: "h-10 px-4 text-[14px]",
+        icon: "h-9 w-9",
+        "icon-sm": "h-8 w-8 [&_svg]:size-4",
+        "icon-xs": "h-7 w-7 [&_svg]:size-3.5",
       },
     },
     defaultVariants: {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ArrowRightLeft } from "lucide-react";
+import { Activity, ArrowRight, ArrowRightLeft, Lightbulb, Table2 } from "lucide-react";
 import { SIGNALS } from "@/config/signals";
 import { THRESHOLDS } from "@/config/thresholds";
 import { TimeChart, cursorLeftCss, type ChartSeries } from "@/components/charts/time-chart";
@@ -11,7 +11,7 @@ import {
   PageHeader,
   Panel,
   Segmented,
-  Tag,
+  StatusBadge,
 } from "@/components/common/ui-kit";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +25,7 @@ import {
   compareRides,
   largestDifferenceKey,
   notableDifferences,
+  type CompareRow,
   type RideSummary,
 } from "@/lib/compare";
 import { fmtMetric, fmtMetricDelta } from "@/lib/metric-defs";
@@ -45,9 +46,19 @@ export const Route = createFileRoute("/compare")({
   ),
 });
 
-/** Ride A is the neutral reference; ride B is the selected ride, in red. */
+/** Ride A blue, ride B pink: a validated pair that stays apart for colour-blind readers. */
 const COLOR_A = "var(--series-a)";
-const COLOR_B = "var(--primary)";
+const COLOR_B = "var(--series-b)";
+
+/** The metrics shown as cards above the table. */
+const CARD_KEYS = [
+  "distance_km",
+  "avg_speed_kmh",
+  "net_energy_kwh",
+  "energy_intensity_wh_km",
+  "max_temp_c",
+  "event_count",
+];
 
 function RidePicker(props: {
   label: string;
@@ -58,14 +69,15 @@ function RidePicker(props: {
 }) {
   return (
     <Select value={props.value} onValueChange={props.onChange}>
-      <SelectTrigger className="w-[230px]" aria-label={props.label}>
-        <span className="!flex min-w-0 items-center gap-2">
+      <SelectTrigger className="h-10 w-full sm:w-[260px]" aria-label={`Ride ${props.label}`}>
+        <span className="!flex min-w-0 items-center gap-2.5">
           <span
-            className="h-2 w-2 shrink-0 rounded-full"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[11px] font-bold text-background"
             style={{ background: props.color }}
             aria-hidden="true"
-          />
-          <span className="text-dim">{props.label}</span>
+          >
+            {props.label}
+          </span>
           <SelectValue />
         </span>
       </SelectTrigger>
@@ -94,17 +106,18 @@ function ComparePage() {
   const b = rides.find((r) => r.id === bId) ?? null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
-        title="Compare rides"
-        sub="B − A from unrounded values, aligned on elapsed time"
+        title="Compare Rides"
+        description="Two rides side by side, aligned on elapsed time. Differences are B − A from unrounded values."
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center">
         <RidePicker label="A" color={COLOR_A} value={aId} onChange={setA} rides={rides} />
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon"
-          aria-label="Swap rides"
+          className="self-center"
+          aria-label="Swap ride A and ride B"
           title="Swap A and B"
           onClick={() => {
             setA(bId);
@@ -114,6 +127,9 @@ function ComparePage() {
           <ArrowRightLeft />
         </Button>
         <RidePicker label="B" color={COLOR_B} value={bId} onChange={setB} rides={rides} />
+        <span className="text-[12px] text-dim sm:ml-auto">
+          Shared time alignment: both rides start at 00:00
+        </span>
       </div>
       {rides.length < 2 ? (
         <EmptyState
@@ -164,26 +180,40 @@ function Comparison({
   const largest = useMemo(() => largestDifferenceKey(rows), [rows]);
   const insights = useMemo(() => notableDifferences(sa, sb), [sa, sb]);
 
+  const cards = CARD_KEYS.map((k) => rows.find((r) => r.key === k)).filter(
+    (r): r is CompareRow => !!r,
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Panel title="Metrics" bodyClassName="p-0">
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {cards.map((r) => (
+          <DeltaCard key={r.key} row={r} top={r.key === largest} />
+        ))}
+      </div>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <Panel
+          icon={Table2}
+          title="Side-by-side metrics"
+          description="Whole rides · largest difference is relative to the larger value"
+          bodyClassName="p-0"
+        >
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-[13px]">
               <thead>
-                <tr className="border-y border-border text-left text-[12px] text-muted-foreground">
-                  <th className="px-4 py-2 font-medium">Metric</th>
-                  <th className="px-4 py-2 text-right font-medium">
+                <tr className="border-b border-border bg-surface-2/60 text-left text-[12px] text-muted-foreground">
+                  <th className="px-4 py-2.5 font-medium">Metric</th>
+                  <th className="px-4 py-2.5 text-right font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <LineKey color={COLOR_A} /> {a.label}
                     </span>
                   </th>
-                  <th className="px-4 py-2 text-right font-medium">
+                  <th className="px-4 py-2.5 text-right font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <LineKey color={COLOR_B} /> {b.label}
                     </span>
                   </th>
-                  <th className="px-4 py-2 text-right font-medium">B − A</th>
+                  <th className="px-4 py-2.5 text-right font-medium">B − A</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,24 +222,27 @@ function Comparison({
                   return (
                     <tr
                       key={r.key}
-                      className={cn("border-b border-grid last:border-0", top && "bg-surface-2")}
+                      className={cn(
+                        "border-b border-border/70 transition-colors last:border-0 hover:bg-surface-2/50",
+                        top && "bg-primary/[0.05]",
+                      )}
                     >
-                      <td className="px-4 py-2 text-foreground">
-                        {r.label}
-                        {top && (
-                          <Tag className="ml-2 bg-accent text-foreground">Largest difference</Tag>
-                        )}
+                      <td className="px-4 py-2.5 text-foreground">
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          {r.label}
+                          {top && <StatusBadge tone="accent">Largest difference</StatusBadge>}
+                        </span>
                       </td>
-                      <td className="num px-4 py-2 text-right text-muted-foreground">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
                         {fmtMetric(r.def, r.a)}
                       </td>
-                      <td className="num px-4 py-2 text-right text-muted-foreground">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
                         {fmtMetric(r.def, r.b)}
                       </td>
                       <td
                         className={cn(
-                          "num px-4 py-2 text-right text-foreground",
-                          top && "font-semibold",
+                          "px-4 py-2.5 text-right font-medium tabular-nums text-foreground",
+                          top && "text-primary",
                         )}
                       >
                         {fmtMetricDelta(r.def, r.delta)}
@@ -220,32 +253,39 @@ function Comparison({
               </tbody>
             </table>
           </div>
-          <p className="border-t border-grid px-4 py-2 text-[12px] text-dim">
-            Largest difference: the biggest change relative to the larger of the two values. Mean
-            speed is distance ÷ integrated time.
+          <p className="border-t border-border px-4 py-2.5 text-[12px] text-dim">
+            Mean speed is distance ÷ integrated time. Energy intensity is net energy ÷ distance.
           </p>
         </Panel>
 
-        <Panel title="Notable differences">
+        <Panel
+          icon={Lightbulb}
+          title="Notable differences"
+          description="Computed observations, not causes"
+          bodyClassName="p-3"
+        >
           {insights.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="px-1 py-2 text-[13px] text-muted-foreground">
               No differences above display precision.
             </p>
           ) : (
-            <ul className="divide-y divide-grid">
+            <ul className="space-y-2">
               {insights.map((ins) => (
-                <li key={ins.text} className="py-2.5 first:pt-0">
-                  <p className="text-[13px] text-foreground">{ins.text}</p>
+                <li
+                  key={ins.text}
+                  className="rounded-lg border border-border bg-background/40 px-3 py-2.5"
+                >
+                  <p className="text-[13px] leading-5 text-foreground">{ins.text}</p>
                   <button
                     type="button"
                     onClick={() => {
                       applyView({ rideId: ins.rideId, window: ins.window, hidden: [] });
                       void navigate({ to: "/" });
                     }}
-                    className="mt-1 inline-flex items-center gap-1 rounded text-[12px] text-dim transition-colors hover:text-foreground"
+                    className="mt-1.5 inline-flex items-center gap-1 rounded text-[12px] font-medium text-primary transition-colors hover:text-primary-hover"
                   >
-                    Open {a.id === ins.rideId ? a.label : b.label} ·{" "}
-                    <span className="num">
+                    Open in telemetry · {a.id === ins.rideId ? a.label : b.label}{" "}
+                    <span className="tabular-nums">
                       {fmtTime(ins.window.startS)}–{fmtTime(ins.window.endS)}
                     </span>
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -254,12 +294,58 @@ function Comparison({
               ))}
             </ul>
           )}
-          <p className="mt-3 text-[12px] text-dim">
-            Differences between two rides do not establish causes.
+          <p className="mt-3 px-1 text-[12px] text-dim">
+            A difference between two rides does not establish its cause.
           </p>
         </Panel>
       </div>
       <OverlayCharts a={a} b={b} />
+    </div>
+  );
+}
+
+/** One metric for both rides with the signed difference. No good/bad colouring: a change is not a verdict. */
+function DeltaCard({ row, top }: { row: CompareRow; top: boolean }) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col rounded-xl border bg-surface px-4 py-3.5",
+        top ? "border-primary/45" : "border-border",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          {row.label}
+        </span>
+        {top && (
+          <span className="h-2 w-2 shrink-0 rounded-full bg-primary" title="Largest difference" />
+        )}
+      </div>
+      <dl className="mt-2.5 space-y-1">
+        {(
+          [
+            ["A", COLOR_A, row.a],
+            ["B", COLOR_B, row.b],
+          ] as const
+        ).map(([k, color, v]) => (
+          <div key={k} className="flex items-center gap-2">
+            <dt className="flex items-center gap-1.5 text-[12px] text-dim">
+              <LineKey color={color} /> {k}
+            </dt>
+            <dd className="figure ml-auto truncate text-[16px] font-semibold text-foreground">
+              {fmtMetric(row.def, v)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2 text-[12px]">
+        <span className="text-dim">B − A</span>
+        <span
+          className={cn("font-semibold tabular-nums", top ? "text-primary" : "text-foreground")}
+        >
+          {fmtMetricDelta(row.def, row.delta)}
+        </span>
+      </div>
     </div>
   );
 }
@@ -326,22 +412,20 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
 
   return (
     <Panel
-      title={
-        <div className="flex items-center gap-3">
-          <h2 className="text-[12px] font-semibold leading-4 text-foreground">Overlaid signals</h2>
-          <span className="text-[12px] text-dim">aligned by elapsed time</span>
-        </div>
-      }
+      icon={Activity}
+      title="Overlaid telemetry"
+      description="Both rides on one elapsed-time axis"
       bodyClassName="px-0 pb-2"
       actions={
         <>
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <LineKey color={COLOR_A} /> {a.label}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <LineKey color={COLOR_B} /> {b.label}
           </span>
           <Segmented
+            size="sm"
             ariaLabel="Extra signals"
             options={EXTRA.map((k) => ({ value: k, label: `+ ${SIGNALS[k].short}` }))}
             values={extra}
@@ -356,12 +440,12 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
         {signals.map((k, i) => {
           const d = SIGNALS[k];
           return (
-            <div key={k} className={cn("px-2", i > 0 && "border-t border-grid")}>
-              <div className="flex h-5 items-center gap-2 pl-10 pr-2 pt-1 text-[12px]">
+            <div key={k} className={cn("px-2 pt-2", i > 0 && "border-t border-border/60")}>
+              <div className="flex h-6 items-center gap-2 pl-[52px] pr-4 text-[13px]">
                 <span className="font-medium text-foreground">{d.label}</span>
-                <span className="text-dim">· {d.unit}</span>
+                <span className="text-dim">{d.unit}</span>
                 {cursorT !== null && (
-                  <span className="num ml-auto text-[12px] text-muted-foreground">
+                  <span className="num ml-auto text-[12.5px] text-muted-foreground">
                     A {fmtOrDash(valueAt(a, k), d.digits)} · B {fmtOrDash(valueAt(b, k), d.digits)}
                   </span>
                 )}
@@ -369,7 +453,7 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
               <TimeChart
                 series={series[k]}
                 window={window}
-                height={112}
+                height={140}
                 digits={d.digits}
                 ariaLabel={`${d.label} of ${a.label} and ${b.label}, overlaid on elapsed time`}
                 xAxis={i === signals.length - 1}
@@ -383,7 +467,7 @@ function OverlayCharts({ a, b }: { a: Ride; b: Ride }) {
         })}
         {cursorT !== null && (
           <div
-            className="pointer-events-none absolute top-7 z-10 w-[240px] rounded-md border border-border bg-surface-2/95 px-3 py-2 shadow-xl backdrop-blur-sm"
+            className="pointer-events-none absolute top-9 z-10 w-[250px] rounded-lg border border-border-strong bg-surface-2/95 px-3 py-2.5 shadow-[var(--shadow-pop)] backdrop-blur-sm"
             style={{
               left: cursorLeftCss(cursorT, window),
               transform: f > 0.6 ? "translateX(calc(-100% - 14px))" : "translateX(14px)",

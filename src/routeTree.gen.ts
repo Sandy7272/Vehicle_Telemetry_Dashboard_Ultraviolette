@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiRouteImport } from './routes/ai'
 import { Route as CompareRouteImport } from './routes/compare'
+import { Route as DataQualityRouteImport } from './routes/data-quality'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MethodologyRouteImport } from './routes/methodology'
 import { Route as ApiAgentRouteImport } from './routes/api/agent'
@@ -31,6 +32,11 @@ const AiRoute = AiRouteImport.update({
 const CompareRoute = CompareRouteImport.update({
   id: '/compare',
   path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataQualityRoute = DataQualityRouteImport.update({
+  id: '/data-quality',
+  path: '/data-quality',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MapRoute = MapRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
   '/compare': typeof CompareRoute
+  '/data-quality': typeof DataQualityRoute
   '/map': typeof MapRoute
   '/methodology': typeof MethodologyRoute
   '/api/agent': typeof ApiAgentRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
   '/compare': typeof CompareRoute
+  '/data-quality': typeof DataQualityRoute
   '/map': typeof MapRoute
   '/methodology': typeof MethodologyRoute
   '/api/agent': typeof ApiAgentRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
   '/compare': typeof CompareRoute
+  '/data-quality': typeof DataQualityRoute
   '/map': typeof MapRoute
   '/methodology': typeof MethodologyRoute
   '/api/agent': typeof ApiAgentRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ai'
     | '/compare'
+    | '/data-quality'
     | '/map'
     | '/methodology'
     | '/api/agent'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ai'
     | '/compare'
+    | '/data-quality'
     | '/map'
     | '/methodology'
     | '/api/agent'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ai'
     | '/compare'
+    | '/data-quality'
     | '/map'
     | '/methodology'
     | '/api/agent'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiRoute: typeof AiRoute
   CompareRoute: typeof CompareRoute
+  DataQualityRoute: typeof DataQualityRoute
   MapRoute: typeof MapRoute
   MethodologyRoute: typeof MethodologyRoute
   ApiAgentRoute: typeof ApiAgentRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/compare'
       fullPath: '/compare'
       preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-quality': {
+      id: '/data-quality'
+      path: '/data-quality'
+      fullPath: '/data-quality'
+      preLoaderRoute: typeof DataQualityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/map': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiRoute: AiRoute,
   CompareRoute: CompareRoute,
+  DataQualityRoute: DataQualityRoute,
   MapRoute: MapRoute,
   MethodologyRoute: MethodologyRoute,
   ApiAgentRoute: ApiAgentRoute,

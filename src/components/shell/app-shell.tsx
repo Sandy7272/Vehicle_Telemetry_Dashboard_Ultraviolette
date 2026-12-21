@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -11,13 +11,13 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { DataQualityDrawer } from "@/components/shell/data-quality";
 import { ReportDialog } from "@/components/shell/report-dialog";
 import { SidebarContent } from "@/components/shell/sidebar";
-import { StatusBar } from "@/components/shell/status-bar";
 import { TopBar } from "@/components/shell/top-bar";
 import { UploadDialog } from "@/components/shell/upload-dialog";
+import { Kbd } from "@/components/common/ui-kit";
 import { useInputModality } from "@/hooks/use-input-modality";
+import { cn } from "@/lib/utils";
 import { eventFocusWindow } from "@/lib/events";
 import { fullWindow } from "@/lib/telemetry/lookup";
 import { viewFromQuery } from "@/lib/views";
@@ -128,8 +128,34 @@ function useBootstrap() {
   }, [status, applyView]);
 }
 
+const COLLAPSE_KEY = "motorlab.sidebar.collapsed";
+
+/** Sidebar rail state, remembered in this browser. Read after mount so server and client agree. */
+function useCollapsed(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {
+      // Storage unavailable: start expanded.
+    }
+  }, []);
+  const toggle = useCallback(() => {
+    setCollapsed((c) => {
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");
+      } catch {
+        // Not remembered; the toggle still works for this session.
+      }
+      return !c;
+    });
+  }, []);
+  return [collapsed, toggle];
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
+  const [collapsed, toggleCollapsed] = useCollapsed();
   const [helpOpen, setHelpOpen] = useState(false);
   useBootstrap();
   useShortcuts(() => setHelpOpen(true));
@@ -139,16 +165,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     <TooltipProvider delayDuration={200}>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface-2 focus:px-3 focus:py-2 focus:text-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface-2 focus:px-3 focus:py-2 focus:text-foreground"
       >
         Skip to content
       </a>
       <div className="flex min-h-screen bg-background text-foreground">
-        <aside className="sticky top-0 hidden h-screen w-[208px] shrink-0 border-r border-border lg:block">
-          <SidebarContent onShortcuts={() => setHelpOpen(true)} />
+        <aside
+          className={cn(
+            "sticky top-0 hidden h-screen shrink-0 border-r border-border transition-[width] duration-200 ease-out lg:block",
+            collapsed ? "w-[68px]" : "w-[232px]",
+          )}
+        >
+          <SidebarContent
+            collapsed={collapsed}
+            onToggleCollapsed={toggleCollapsed}
+            onShortcuts={() => setHelpOpen(true)}
+          />
         </aside>
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
-          <SheetContent side="left" className="w-[240px] border-border bg-background p-0">
+          <SheetContent side="left" className="w-[264px] border-border bg-sidebar-bg p-0">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <SidebarContent
               onNavigate={() => setNavOpen(false)}
@@ -161,28 +196,31 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Sheet>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onMenu={() => setNavOpen(true)} />
-          <main id="main" className="min-w-0 flex-1 p-4">
+          <main id="main" className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
             {children}
           </main>
-          <StatusBar />
+          <footer className="border-t border-border px-4 py-3 text-[12px] text-dim md:px-6">
+            MOTOR LAB · Synthetic demo data with fictional thresholds. Not an official product of
+            any vehicle manufacturer.
+          </footer>
         </div>
       </div>
-      <DataQualityDrawer />
       <UploadDialog />
       <ReportDialog />
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-[15px] font-semibold">Keyboard shortcuts</DialogTitle>
+            <DialogTitle className="text-[16px] font-semibold">Keyboard shortcuts</DialogTitle>
             <DialogDescription>Shortcuts are ignored while you type in a field.</DialogDescription>
           </DialogHeader>
           <dl>
             {SHORTCUTS.map(([k, v]) => (
-              <div key={k} className="flex items-center justify-between gap-4 py-1.5 text-[13px]">
+              <div
+                key={k}
+                className="flex items-center justify-between gap-4 border-b border-border py-2 text-[13px] last:border-0"
+              >
                 <dt>
-                  <kbd className="num rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-foreground">
-                    {k}
-                  </kbd>
+                  <Kbd>{k}</Kbd>
                 </dt>
                 <dd className="text-muted-foreground">{v}</dd>
               </div>

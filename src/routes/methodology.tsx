@@ -1,13 +1,24 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  Bot,
+  FileSpreadsheet,
+  FlaskConical,
+  Plug,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sigma,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { THRESHOLDS } from "@/config/thresholds";
-import { PageHeader, Panel, Tag } from "@/components/common/ui-kit";
+import { PageHeader, Panel, StatusBadge, Tag } from "@/components/common/ui-kit";
 import { REQUIRED_COLUMNS, OPTIONAL_COLUMNS } from "@/lib/ingest";
 import { RULE_INFO, RULE_LABELS, type RuleId } from "@/lib/events";
 import { TOOL_SCHEMAS } from "@/lib/ai/tool-schemas";
 
 export const Route = createFileRoute("/methodology")({
-  head: () => ({ meta: [{ title: "Methodology · Motor Lab · Telemetry Explorer" }] }),
+  head: () => ({ meta: [{ title: "Methodology · Motor Lab · Vehicle Telemetry" }] }),
   component: MethodologyPage,
 });
 
@@ -19,6 +30,10 @@ const VERIFIED: { what: string; file: string }[] = [
   },
   {
     what: "Uneven sample intervals: integration uses the actual dt, never an assumed equal step",
+    file: "metrics.test.ts",
+  },
+  {
+    what: "KPI sparklines: cumulative distance and net energy end exactly at the KPI totals and stay flat across gaps",
     file: "metrics.test.ts",
   },
   {
@@ -66,10 +81,18 @@ const VERIFIED: { what: string; file: string }[] = [
   },
 ];
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+function Block({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
   return (
-    <Panel title={title}>
-      <div className="space-y-3 text-[13px] leading-relaxed text-muted-foreground [&_strong]:font-medium [&_strong]:text-foreground">
+    <Panel title={title} icon={icon}>
+      <div className="space-y-3 text-[14px] leading-6 text-muted-foreground [&_strong]:font-medium [&_strong]:text-foreground">
         {children}
       </div>
     </Panel>
@@ -78,7 +101,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function Formula({ children }: { children: ReactNode }) {
   return (
-    <div className="num overflow-x-auto rounded-md bg-background px-3 py-2 text-[12px] text-foreground">
+    <div className="num overflow-x-auto rounded-lg border border-border bg-background/50 px-3 py-2.5 text-[12.5px] text-foreground">
       {children}
     </div>
   );
@@ -142,13 +165,18 @@ const THRESHOLD_ROWS: [string, string, string][] = [
 
 function MethodologyPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         title="Methodology"
-        sub="One set of tested functions behind the KPIs, charts, comparison, report and AI tools"
+        description="How every number is computed. One set of tested functions sits behind the KPIs, charts, comparison, report and AI answers."
+        meta={
+          <StatusBadge tone="warning" icon={TriangleAlert} dot={false}>
+            Thresholds are fictional demo values
+          </StatusBadge>
+        }
       />
       <div className="grid gap-4 xl:grid-cols-2">
-        <Block title="Integration method">
+        <Block title="Integration method" icon={Sigma}>
           <p>
             Distance and energy use{" "}
             <strong>trapezoidal integration over the actual time step</strong> between consecutive
@@ -169,7 +197,7 @@ function MethodologyPage() {
           </p>
         </Block>
 
-        <Block title="Regen convention">
+        <Block title="Regen convention" icon={Plug}>
           <p>
             Battery current is <strong>positive for discharge</strong> and{" "}
             <strong>negative for regen</strong>. Power is derived, signed:
@@ -183,7 +211,7 @@ function MethodologyPage() {
           </p>
         </Block>
 
-        <Block title="Gap handling & validation">
+        <Block title="Gap handling & validation" icon={ShieldAlert}>
           <p>
             A step is a <strong>gap</strong> when dt &gt; {THRESHOLDS.gapFactor} × the ride's median
             dt. Gaps are skipped in distance and energy (and counted in the data-quality report),
@@ -198,19 +226,19 @@ function MethodologyPage() {
           </p>
         </Block>
 
-        <Block title="Event detection">
+        <Block title="Event detection" icon={TriangleAlert}>
           <p>
             Fixed rules run on the measured signals only. The optional{" "}
-            <code className="num text-[12px]">event_label</code> column is ground truth for tests
-            and is <strong>never read by the detector</strong>.
+            <code className="num text-[12.5px] text-foreground">event_label</code> column is ground
+            truth for tests and is <strong>never read by the detector</strong>.
           </p>
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[13px]">
             <tbody>
               {(Object.keys(RULE_INFO) as RuleId[]).map((r) => (
-                <tr key={r} className="border-b border-grid align-top last:border-0">
-                  <td className="num w-28 py-2 pr-3 text-foreground">{r}</td>
-                  <td className="py-2">
-                    <div className="text-foreground">{RULE_LABELS[r]}</div>
+                <tr key={r} className="border-b border-border/70 align-top last:border-0">
+                  <td className="num w-28 py-2.5 pr-3 text-[12.5px] text-primary">{r}</td>
+                  <td className="py-2.5 leading-5">
+                    <div className="font-medium text-foreground">{RULE_LABELS[r]}</div>
                     <div>{RULE_INFO[r].ruleText}</div>
                   </td>
                 </tr>
@@ -223,48 +251,62 @@ function MethodologyPage() {
 
       <Panel
         title="Thresholds"
-        actions={<span className="text-[12px] text-dim">Fictional demo values</span>}
-        bodyClassName="p-0 pb-1"
+        icon={SlidersHorizontal}
+        description="All in src/config/thresholds.ts"
+        actions={<Tag>Fictional demo values</Tag>}
+        bodyClassName="p-0"
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-[13px]">
+          <table className="w-full min-w-[640px] text-[13.5px]">
             <thead>
-              <tr className="border-y border-grid text-left text-[12px] text-muted-foreground">
-                <th className="px-4 py-2 font-medium">
-                  Key <span className="num font-normal text-dim">src/config/thresholds.ts</span>
+              <tr className="border-b border-border bg-surface-2/50 text-left text-[12.5px] text-muted-foreground">
+                <th scope="col" className="px-4 py-2.5 font-medium">
+                  Key
                 </th>
-                <th className="px-4 py-2 font-medium">Value</th>
-                <th className="px-4 py-2 font-medium">Used for</th>
+                <th scope="col" className="px-4 py-2.5 font-medium">
+                  Value
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-medium">
+                  Used for
+                </th>
               </tr>
             </thead>
             <tbody>
               {THRESHOLD_ROWS.map(([k, v, d]) => (
-                <tr key={k} className="border-b border-grid hover:bg-surface-2/50">
-                  <td className="num px-4 py-2 text-[12px] text-foreground">{k}</td>
-                  <td className="num px-4 py-2 text-[12px] text-foreground">{v}</td>
-                  <td className="px-4 py-2 text-muted-foreground">{d}</td>
+                <tr
+                  key={k}
+                  className="border-b border-border/70 transition-colors hover:bg-surface-2/40"
+                >
+                  <td className="num px-4 py-2.5 text-[12.5px] text-foreground">{k}</td>
+                  <td className="num px-4 py-2.5 text-[12.5px] text-foreground">{v}</td>
+                  <td className="px-4 py-2.5 text-muted-foreground">{d}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="px-4 py-2 text-[12px] text-dim">
+        <p className="px-4 py-3 text-[12.5px] text-dim">
           These values are invented for the demo. They are not engineering limits of any real
           vehicle.
         </p>
       </Panel>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Block title="AI design">
+        <Block title="AI design" icon={Bot}>
           <p>
             The assistant uses <strong>tool calling</strong>. The language model (through the
             Lovable AI gateway, key kept on the server) only chooses which analysis function to call
             and phrases the answer. The functions run in the browser on the loaded data and return
             JSON, so <strong>numbers are computed, never generated</strong>.
           </p>
-          <ul className="num space-y-1 text-[12px] text-foreground">
+          <ul className="flex flex-wrap gap-1.5">
             {TOOL_SCHEMAS.map((t) => (
-              <li key={t.name}>· {t.name}()</li>
+              <li
+                key={t.name}
+                className="num rounded-md border border-border bg-background/50 px-2 py-0.5 text-[12px] text-foreground"
+              >
+                {t.name}()
+              </li>
             ))}
           </ul>
           <p>
@@ -275,13 +317,13 @@ function MethodologyPage() {
           </p>
         </Block>
 
-        <Block title="Data contract">
+        <Block title="Data contract" icon={FileSpreadsheet}>
           <p>Required CSV columns:</p>
           <div className="flex flex-wrap gap-1.5">
             {REQUIRED_COLUMNS.map((c) => (
               <code
                 key={c}
-                className="num rounded bg-surface-2 px-1.5 py-0.5 text-[12px] text-foreground"
+                className="num rounded-md border border-border-strong bg-surface-2 px-2 py-0.5 text-[12px] text-foreground"
               >
                 {c}
               </code>
@@ -292,7 +334,7 @@ function MethodologyPage() {
             {OPTIONAL_COLUMNS.map((c) => (
               <code
                 key={c}
-                className="num rounded bg-surface-2/60 px-1.5 py-0.5 text-[12px] text-muted-foreground"
+                className="num rounded-md border border-border bg-background/50 px-2 py-0.5 text-[12px] text-muted-foreground"
               >
                 {c}
               </code>
@@ -307,6 +349,8 @@ function MethodologyPage() {
 
       <Panel
         title="Tests"
+        icon={FlaskConical}
+        description="Vitest suite in src/test"
         actions={
           <Tag>
             <span className="num">{VERIFIED.length} checks · npm test</span>
@@ -315,11 +359,11 @@ function MethodologyPage() {
       >
         <ul className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {VERIFIED.map((v) => (
-            <li key={v.what} className="flex gap-2.5 text-[13px]">
-              <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true" />
+            <li key={v.what} className="flex gap-2.5 text-[13.5px] leading-5">
+              <span className="mt-[6px] h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden="true" />
               <span>
                 <span className="text-foreground">{v.what}</span>{" "}
-                <span className="num text-[11px] text-dim">{v.file}</span>
+                <span className="num text-[11.5px] text-dim">{v.file}</span>
               </span>
             </li>
           ))}
