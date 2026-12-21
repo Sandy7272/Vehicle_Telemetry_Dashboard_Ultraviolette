@@ -118,7 +118,9 @@ export function UploadDialog() {
             onDrop={onDrop}
             className={cn(
               "flex flex-col items-center justify-center gap-3 rounded-md border border-dashed px-6 py-10 text-center transition-colors",
-              drag ? "border-muted-foreground bg-surface-2" : "border-border-strong bg-background/40",
+              drag
+                ? "border-muted-foreground bg-surface-2"
+                : "border-border-strong bg-background/40",
             )}
           >
             {busy ? (

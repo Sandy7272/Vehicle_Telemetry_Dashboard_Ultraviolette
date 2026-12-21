@@ -327,7 +327,9 @@ function AiPage() {
           aria-label="Conversation"
         >
           <header className="flex min-h-10 flex-wrap items-center gap-2 border-b border-grid px-4 py-2">
-            <h2 className="font-wordmark mr-auto text-[10px] leading-4 text-foreground">Conversation</h2>
+            <h2 className="font-wordmark mr-auto text-[10px] leading-4 text-foreground">
+              Conversation
+            </h2>
             <span className="text-[12px] text-muted-foreground">Scope</span>
             <Select value={scopeRide} onValueChange={setScopeRide}>
               <SelectTrigger className="h-7 w-[128px] text-[12px]" aria-label="Ride scope">
